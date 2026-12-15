@@ -1,9 +1,9 @@
 import { contraste, deltaE2000, lab, misturar, simular, VISOES, type Visao } from "./cor.ts";
-import { CORES, ESCALA_DO_MAPA, OPACIDADE_DAS_ZONAS } from "./tokens.ts";
+import { CORES, corNaZona, ESCALA_DA_LEGENDA, ESCALA_DO_MAPA, FUNDO_DO_BASEMAP, OPACIDADE_DAS_ZONAS } from "./tokens.ts";
 
 export const MINIMOS = { texto: 4.5, componente: 3, deltaE: 5 } as const;
 
-const FUNDO_POSITRON = "#F2F3F0";
+const FUNDO_POSITRON = FUNDO_DO_BASEMAP;
 
 export const BASEMAP = {
   fundo: FUNDO_POSITRON,
@@ -17,7 +17,7 @@ export const BASEMAP_INFORMATIVO = { agua: "#C2C8CA" } as const;
 
 export type Base = keyof typeof BASEMAP | keyof typeof BASEMAP_INFORMATIVO;
 
-export const naZona = (cor: string, base: string) => misturar(cor, base, OPACIDADE_DAS_ZONAS);
+export const naZona = corNaZona;
 
 export interface Par {
   frente: string;
@@ -87,11 +87,11 @@ const PARES_DO_MAPA: readonly Par[] = [
     rotuloFundo: `step ${ESCALA_DO_MAPA.length} on the map`,
   },
   {
-    frente: ESCALA_DO_MAPA[ESCALA_DO_MAPA.length - 1] ?? "",
+    frente: ESCALA_DA_LEGENDA[ESCALA_DA_LEGENDA.length - 1] ?? "",
     fundo: c["superficie-padrao"],
     tipo: "componente",
-    uso: "darkest legend swatch on the panel",
-    rotuloFrente: `mapa-escala-${ESCALA_DO_MAPA.length}`,
+    uso: "darkest legend swatch (map colour as rendered) on the panel",
+    rotuloFrente: `legend step ${ESCALA_DA_LEGENDA.length}`,
     rotuloFundo: "superficie-padrao",
   },
   ...Object.entries(BASEMAP).map(([nome, base]): Par => ({
@@ -163,7 +163,7 @@ export function avaliarEscalaNoMapa(): ResultadoDaEscala[] {
 
 export function avaliarLegenda(): Omit<ResultadoDaEscala, "base" | "informativo">[] {
   const fundo = CORES["superficie-padrao"];
-  return VISOES.map((visao) => ({ visao, fundo: simular(fundo, visao), ...avaliarSequencia(fundo, ESCALA_DO_MAPA, visao) }));
+  return VISOES.map((visao) => ({ visao, fundo: simular(fundo, visao), ...avaliarSequencia(fundo, ESCALA_DA_LEGENDA, visao) }));
 }
 
 export function escalaOpacaMonotonica(): boolean {

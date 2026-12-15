@@ -1,6 +1,6 @@
 import {
   DIRECOES,
-  ESCALA_DO_MAPA,
+  ESCALA_DA_LEGENDA,
   formatarContagem,
   PERIODOS_DO_DIA,
   ROTULOS,
@@ -20,8 +20,8 @@ export function Legenda() {
       <div className={estilos.escala} aria-hidden="true">
         <span>Menos</span>
         <span className={estilos.cores}>
-          {ESCALA_DO_MAPA.map((cor, i) => (
-            <span key={cor} style={{ background: cor, outline: i === ESCALA_DO_MAPA.length - 1 ? "1px solid var(--cor-borda-forte)" : undefined }} />
+          {ESCALA_DA_LEGENDA.map((cor, i) => (
+            <span key={cor} style={{ background: cor, outline: i === ESCALA_DA_LEGENDA.length - 1 ? "1px solid var(--cor-borda-forte)" : undefined }} />
           ))}
         </span>
         <span>Mais</span>
