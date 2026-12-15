@@ -42,7 +42,8 @@ describe("BFF", () => {
     const a = await get("/v1/zonas?periodo=noite,madrugada");
     const b = await get("/v1/zonas?periodo=madrugada,noite");
     expect(await a.json()).toEqual(await b.json());
-    expect(a.headers.get("cache-control")).toContain("max-age=3600");
+    expect(a.headers.get("cache-control")).toContain("max-age=300");
+    expect(a.headers.get("etag")).toBe(b.headers.get("etag"));
     const etag = a.headers.get("etag") ?? "";
     expect((await get("/v1/zonas?periodo=noite,madrugada", { "if-none-match": etag })).status).toBe(304);
   });
@@ -56,7 +57,7 @@ describe("BFF", () => {
   it("geometria: um polígono por célula do filtro completo, cache longo", async () => {
     const res = await get("/v1/geometria");
     const corpo = (await res.json()) as { features: { id: string; geometry: { coordinates: number[][][] } }[] };
-    expect(res.headers.get("cache-control")).toContain("max-age=86400");
+    expect(res.headers.get("cache-control")).toContain("s-maxage=3600");
     const zonas = RespostaZonas.parse(await (await get("/v1/zonas")).json());
     expect(corpo.features.map((f) => f.id).sort()).toEqual(zonas.celulas.map(([h3]) => h3).sort());
     expect(corpo.features[0]?.geometry.coordinates[0]?.length).toBe(7);
@@ -208,14 +209,14 @@ describe("BFF", () => {
     expect(a.headers.get("etag")).not.toBe(b.headers.get("etag"));
     for (const caminho of ["/v1/sobre", `/v1/area/${CENTRO}`, "/v1/rua?nome=Avenida%20Paulista", "/v1/modelos?veiculo=moto", "/v1/ranking?veiculo=moto", "/v1/modelo?veiculo=moto&familia=HONDA%20CG%20160"]) {
       const res = await get(caminho);
-      expect(res.headers.get("cache-control")).toContain("max-age=3600");
+      expect(res.headers.get("cache-control")).toContain("max-age=300");
       expect((await get(caminho, { "if-none-match": res.headers.get("etag") ?? "" })).status).toBe(304);
     }
   });
 
-  it("cep: cache longo e sem ETag (não depende da release)", async () => {
+  it("cep: cache só no navegador e sem ETag (não depende da release)", async () => {
     const res = await get("/v1/cep/01310200");
-    expect(res.headers.get("cache-control")).toContain("max-age=86400");
+    expect(res.headers.get("cache-control")).toBe("private, max-age=86400");
     expect(res.headers.get("etag")).toBeNull();
   });
 });

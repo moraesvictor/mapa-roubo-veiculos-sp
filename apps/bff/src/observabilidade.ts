@@ -24,6 +24,8 @@ export interface OpcoesDeObservabilidade {
   ignorar?: readonly string[];
 }
 
+export type CacheMedido = "consultas" | "cep";
+
 interface Serie {
   contagem: number;
   soma: number;
@@ -36,10 +38,18 @@ const rotulos = (pares: Record<string, string>) => `{${Object.entries(pares).map
 export function criarObservabilidade({ registrar = (linha) => process.stdout.write(`${linha}\n`), agora = () => performance.now(), ignorar = ["/metrics"] }: OpcoesDeObservabilidade = {}) {
   const requisicoes = new Map<string, number>();
   const latencias = new Map<string, Serie>();
+  const naoModificados = new Map<string, number>();
+  const consultasAoCache = new Map<string, number>();
+  const somar = (mapa: Map<string, number>, chave: string) => mapa.set(chave, (mapa.get(chave) ?? 0) + 1);
+
+  const contarCache = (cache: CacheMedido, resultado: "hit" | "miss") => {
+    somar(consultasAoCache, JSON.stringify([cache, resultado]));
+  };
 
   const contar = (method: string, route: string, status: number, segundos: number) => {
     const chaveDoContador = JSON.stringify([method, route, String(status)]);
-    requisicoes.set(chaveDoContador, (requisicoes.get(chaveDoContador) ?? 0) + 1);
+    somar(requisicoes, chaveDoContador);
+    if (status === 304) somar(naoModificados, route);
     const chaveDaLatencia = JSON.stringify([method, route]);
     const serie = latencias.get(chaveDaLatencia) ?? { contagem: 0, soma: 0, baldes: BALDES_DE_LATENCIA.map(() => 0) };
     serie.contagem += 1;
@@ -94,11 +104,20 @@ export function criarObservabilidade({ registrar = (linha) => process.stdout.wri
           `http_request_duration_seconds_count${rotulos({ method, route })} ${serie.contagem}`,
         ];
       }),
+      "# HELP http_not_modified_total Conditional requests answered with 304 Not Modified, by route pattern.",
+      "# TYPE http_not_modified_total counter",
+      ...[...naoModificados].map(([route, n]) => `http_not_modified_total${rotulos({ route })} ${n}`),
+      "# HELP bff_cache_lookups_total In-memory cache lookups, by cache and result (hit or miss).",
+      "# TYPE bff_cache_lookups_total counter",
+      ...[...consultasAoCache].map(([chave, n]) => {
+        const [cache = "", result = ""] = JSON.parse(chave) as string[];
+        return `bff_cache_lookups_total${rotulos({ cache, result })} ${n}`;
+      }),
     ];
     return `${linhas.join("\n")}\n`;
   };
 
-  return { middleware, metricas };
+  return { middleware, metricas, contarCache };
 }
 
 export type Observabilidade = ReturnType<typeof criarObservabilidade>;

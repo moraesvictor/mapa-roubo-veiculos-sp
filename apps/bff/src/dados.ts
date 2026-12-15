@@ -247,6 +247,14 @@ export async function abrirDados(arquivo: string) {
     modelos,
     ranking,
     modelo,
+    verificar: async () => {
+      try {
+        const [linha] = await ler<{ ok: number }>("SELECT 1::INTEGER AS ok FROM release LIMIT 1");
+        return linha?.ok === 1;
+      } catch {
+        return false;
+      }
+    },
     fechar: () => {
       conexao.closeSync();
       instancia.closeSync();
