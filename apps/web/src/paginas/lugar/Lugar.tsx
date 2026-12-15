@@ -64,6 +64,10 @@ export function Lugar() {
   const celulasDaRua = params.get("celulas");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [aviso, avisar] = useAviso();
+  const resumo = useRef<HTMLDivElement>(null);
+  const [ancora, setAncora] = useState({ local, area });
+  if (ancora.local !== local) setAncora({ local, area });
+  const referencia = local ? ancora.area : null;
   const geometria = useRecurso("/v1/geometria", RespostaGeometria);
   const zonas = useRecurso(comConsulta("/v1/zonas", consulta), RespostaZonas);
   const detalhe = useRecurso(area ? comConsulta(`/v1/area/${area}`, consulta) : null, RespostaArea);
@@ -100,62 +104,43 @@ export function Lugar() {
     <div className={estilos.lugar}>
       <h1 className="so-leitor-de-tela">Onde e quando há mais registros</h1>
 
-      <div className={estilos.areaDoMapa}>
-        <div className={estilos.topo}>
-          <div className={estilos.barraDeBusca}>
-            {local ? (
-              <button type="button" className={estilos.botaoVoltar} onClick={limparLocal} aria-label="Voltar pra cidade toda">
-                <Icone nome="voltar" />
-              </button>
-            ) : (
-              <Icone nome="busca" />
-            )}
-            <Link to={paraBusca} className={estilos.linkDeBusca}>
-              {local ?? "Buscar endereço, CEP ou região"}
-            </Link>
-            <button type="button" className={estilos.botaoFiltros} onClick={() => setFiltrosAbertos(true)} aria-label="Abrir filtros" aria-haspopup="dialog">
-              <Icone nome="filtros" />
+      <div className={estilos.topo}>
+        <div className={estilos.barraDeBusca}>
+          {local ? (
+            <button type="button" className={estilos.botaoVoltar} onClick={limparLocal} aria-label="Voltar pra cidade toda">
+              <Icone nome="voltar" />
             </button>
-          </div>
-          <ul className={estilos.chipsAtivos} aria-label="Filtros ativos">
-            {modelo && (
-              <li>
-                <button type="button" className={estilos.chipRemovivel} onClick={() => atualizar({ modelo: null })} aria-label={`Remover filtro de modelo ${nomeDoModelo(modelo)}`}>
-                  {nomeDoModelo(modelo)}
-                  <Icone nome="fechar" tamanho={18} />
-                </button>
-              </li>
-            )}
-            {chips.map((c) => (
-              <li key={c}>
-                <Icone nome="check" tamanho={18} />
-                {c}
-              </li>
-            ))}
+          ) : (
+            <Icone nome="busca" />
+          )}
+          <Link to={paraBusca} className={estilos.linkDeBusca}>
+            {local ?? "Buscar endereço, CEP ou região"}
+          </Link>
+          <button type="button" className={estilos.botaoFiltros} onClick={() => setFiltrosAbertos(true)} aria-label="Abrir filtros" aria-haspopup="dialog">
+            <Icone nome="filtros" />
+          </button>
+        </div>
+        <ul className={estilos.chipsAtivos} aria-label="Filtros ativos">
+          {modelo && (
             <li>
-              <button type="button" onClick={() => setFiltrosAbertos(true)}>
-                {chips.length ? "+ Filtros" : "Filtros"}
+              <button type="button" className={estilos.chipRemovivel} onClick={() => atualizar({ modelo: null })} aria-label={`Remover filtro de modelo ${nomeDoModelo(modelo)}`}>
+                {nomeDoModelo(modelo)}
+                <Icone nome="fechar" tamanho={18} />
               </button>
             </li>
-          </ul>
-        </div>
-
-        {erro?.estado === "erro" ? (
-          <div className={estilos.erro} role="alert">
-            <p>Não deu pra carregar o mapa agora.</p>
-            <Botao onClick={erro.tentarDeNovo}>Tentar de novo</Botao>
-          </div>
-        ) : geometria?.estado === "pronto" ? (
-          <Suspense fallback={<div className={estilos.carregandoMapa}>Carregando mapa…</div>}>
-            <MapaDeZonas geometria={geometria.dados} zonas={zonas?.dados} selecionada={area} aproximar={Boolean(local) || aproximarDaLocalizacao} aoSelecionar={(h3) => atualizar({ area: h3 })} />
-          </Suspense>
-        ) : (
-          <div className={estilos.carregandoMapa}>Carregando mapa…</div>
-        )}
-
-        <div className={estilos.legendaFlutuante}>
-          <Legenda />
-        </div>
+          )}
+          {chips.map((c) => (
+            <li key={c}>
+              <Icone nome="check" tamanho={18} />
+              {c}
+            </li>
+          ))}
+          <li>
+            <button type="button" onClick={() => setFiltrosAbertos(true)}>
+              {chips.length ? "+ Filtros" : "Filtros"}
+            </button>
+          </li>
+        </ul>
       </div>
 
       <aside className={estilos.coluna} aria-label="Resumo e filtros">
@@ -174,34 +159,64 @@ export function Lugar() {
         <div className={estilos.soDesktop}>
           <PainelDeFiltros filtros={filtros} aoMudar={(f) => atualizar({ filtros: f })} />
         </div>
-        {area ? (
-          <>
-            <DetalheDaArea
-              titulo={local ? pertoDe(local) : undefined}
-              area={detalhe?.dados}
-              carregando={detalhe?.estado === "carregando"}
-              descricao={descricao}
-              consulta={consulta}
-              aoFechar={() => (local ? limparLocal() : atualizar({ area: null }))}
-            />
-            {local && ehRua && <TotalDaRua nome={local} total={totalDaRua?.estado === "pronto" ? totalDaRua.dados.total : undefined} />}
-          </>
-        ) : (
-          <Resumo zonas={zonas?.dados} descricao={descricao} modelo={modelo ? nomeDoModelo(modelo) : null} />
-        )}
+        <div ref={resumo} tabIndex={-1} className={estilos.alvoDoResumo}>
+          {area ? (
+            <>
+              <DetalheDaArea
+                titulo={local ? pertoDe(local) : undefined}
+                area={detalhe?.dados}
+                carregando={detalhe?.estado === "carregando"}
+                descricao={descricao}
+                consulta={consulta}
+                aoFechar={() => (local ? limparLocal() : atualizar({ area: null }))}
+              />
+              {local && ehRua && <TotalDaRua nome={local} total={totalDaRua?.estado === "pronto" ? totalDaRua.dados.total : undefined} />}
+            </>
+          ) : (
+            <Resumo zonas={zonas?.dados} descricao={descricao} modelo={modelo ? nomeDoModelo(modelo) : null} />
+          )}
+        </div>
         <div className={estilos.soCelular}>
           <Legenda />
         </div>
-        <div className={estilos.acoes}>
-          <Link className={estilos.botaoLink} to={comConsulta("/lugar/tabela", search.slice(1))}>
-            <Icone nome="lista" tamanho={20} />
-            Ver como tabela
-          </Link>
-          <Botao icone="compartilhar" onClick={() => void compartilhar()}>
-            Compartilhar
-          </Botao>
-        </div>
       </aside>
+
+      <div className={estilos.areaDoMapa}>
+        {erro?.estado === "erro" ? (
+          <div className={estilos.erro} role="alert">
+            <p>Não deu pra carregar o mapa agora.</p>
+            <Botao onClick={erro.tentarDeNovo}>Tentar de novo</Botao>
+          </div>
+        ) : geometria?.estado === "pronto" ? (
+          <Suspense fallback={<div className={estilos.carregandoMapa}>Carregando mapa…</div>}>
+            <MapaDeZonas
+              geometria={geometria.dados}
+              zonas={zonas?.dados}
+              selecionada={area}
+              referencia={referencia}
+              aproximar={Boolean(local) || aproximarDaLocalizacao}
+              aoSelecionar={(h3) => atualizar({ area: h3 })}
+              aoSair={() => resumo.current?.focus()}
+            />
+          </Suspense>
+        ) : (
+          <div className={estilos.carregandoMapa}>Carregando mapa…</div>
+        )}
+
+        <div className={estilos.legendaFlutuante}>
+          <Legenda />
+        </div>
+      </div>
+
+      <div className={`${estilos.acoes} ${estilos.acoesDaColuna}`}>
+        <Link className={estilos.botaoLink} to={comConsulta("/lugar/tabela", search.slice(1))}>
+          <Icone nome="lista" tamanho={20} />
+          Ver como tabela
+        </Link>
+        <Botao icone="compartilhar" onClick={() => void compartilhar()}>
+          Compartilhar
+        </Botao>
+      </div>
 
       <DialogoDeFiltros
         key={String(filtrosAbertos)}

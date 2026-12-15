@@ -54,3 +54,104 @@
     bottom: 64px;
   }
 }
+
+.tela:focus-visible {
+  outline: none;
+}
+
+.mapa:has(.tela:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 3px solid var(--cor-foco);
+  box-shadow: inset 0 0 0 5px var(--cor-superficie-padrao);
+  pointer-events: none;
+}
+
+.instrucoes {
+  position: absolute;
+  top: var(--espaco-3);
+  left: 50%;
+  z-index: 3;
+  max-width: min(480px, calc(100% - 2 * var(--espaco-4)));
+  padding: var(--espaco-2) var(--espaco-3);
+  font: var(--texto-legenda);
+  color: var(--cor-texto-invertido);
+  background: var(--cor-superficie-destaque);
+  border-radius: var(--raio-cartao);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.localizacao {
+  position: relative;
+}
+
+.pedido {
+  position: absolute;
+  top: 0;
+  right: calc(var(--alvo-de-toque) + var(--espaco-2));
+  display: grid;
+  gap: var(--espaco-3);
+  width: min(340px, calc(100vw - var(--alvo-de-toque) - 3 * var(--espaco-4)));
+  padding: var(--espaco-4);
+  background: var(--cor-superficie-padrao);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra-flutuante);
+}
+
+.pedido[hidden] {
+  display: none;
+}
+
+.tituloDoPedido {
+  font: var(--texto-titulo-bloco);
+}
+
+.explicacao,
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espaco-2);
+  font: var(--texto-corpo-padrao);
+}
+
+.explicacao {
+  color: var(--cor-texto-secundario);
+}
+
+.explicacao svg,
+.aviso svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.mensagem:empty {
+  display: none;
+}
+
+.aviso {
+  padding: var(--espaco-3);
+  background: var(--cor-superficie-nota);
+  border-left: 4px solid var(--cor-borda-forte);
+  border-radius: var(--raio-campo);
+}
+
+.acoesDoPedido {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--espaco-2);
+}
+
+.pedido button[aria-disabled="true"] {
+  cursor: progress;
+}
+
+@media (min-width: 1024px) {
+  .pedido {
+    top: auto;
+    bottom: 0;
+  }
+}

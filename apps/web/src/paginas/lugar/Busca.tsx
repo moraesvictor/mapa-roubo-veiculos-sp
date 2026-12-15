@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Botao } from "../../componentes/Botao.tsx";
 import { useBusca } from "../../dados/busca.ts";
-import { localizarArea, type ResultadoDaLocalizacao } from "../../dados/localizacao.ts";
+import { EXPLICACAO_DA_LOCALIZACAO, localizarArea, mensagemDaFalha, type FalhaDaLocalizacao } from "../../dados/localizacao.ts";
 import { useFiltros } from "../../dados/useFiltros.ts";
 import { Icone } from "../../icones/Icone.tsx";
 import estilos from "./Busca.module.css";
@@ -17,11 +17,7 @@ export function destinoDoLugar(lugar: Lugar, consultaDeFiltros: string, rota = "
   return `${rota}?${params.toString()}`;
 }
 
-const MENSAGENS_DA_LOCALIZACAO: Record<Exclude<ResultadoDaLocalizacao["estado"], "permitido">, string> = {
-  negado: "Sem acesso à sua localização. Tudo bem: digite um endereço, CEP ou região no campo acima. Se mudar de ideia, libere a localização nas configurações do navegador.",
-  indisponivel: "Não deu pra descobrir sua localização agora. Digite um endereço, CEP ou região no campo acima.",
-  fora: "Você parece estar fora da cidade de São Paulo, e o mapa só cobre a capital. Digite um endereço, CEP ou região no campo acima.",
-};
+const ALTERNATIVA = "digite um endereço, CEP ou região no campo acima";
 
 export function Busca() {
   const { consulta } = useFiltros();
@@ -33,7 +29,7 @@ export function Busca() {
   const busca = useBusca(texto);
   const id = useId();
   const campo = useRef<HTMLInputElement>(null);
-  const [localizacao, setLocalizacao] = useState<"inicial" | "localizando" | keyof typeof MENSAGENS_DA_LOCALIZACAO>("inicial");
+  const [localizacao, setLocalizacao] = useState<"inicial" | "localizando" | FalhaDaLocalizacao>("inicial");
   const resultados = busca.estado === "pronto" ? busca.resultados : [];
 
   useEffect(() => {
@@ -56,7 +52,7 @@ export function Busca() {
     campo.current?.focus();
   };
 
-  const mensagemDaLocalizacao = localizacao === "localizando" ? "Procurando sua localização…" : localizacao === "inicial" ? "" : MENSAGENS_DA_LOCALIZACAO[localizacao];
+  const mensagemDaLocalizacao = localizacao === "localizando" ? "Procurando sua localização…" : localizacao === "inicial" ? "" : mensagemDaFalha(localizacao, ALTERNATIVA);
   const localizacaoFalhou = localizacao !== "inicial" && localizacao !== "localizando";
 
   const aoTeclar = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -143,7 +139,7 @@ export function Busca() {
           ))}
         </div>
         <p className={estilos.status} role="status">
-          {busca.estado === "procurando" ? "Procurando…" : mensagem ?? (resultados.length ? `${resultados.length} sugestões. Use as setas pra escolher.` : "")}
+          {busca.estado === "procurando" ? "Procurando…" : (mensagem ?? (resultados.length ? `${resultados.length} sugestões. Use as setas pra escolher.` : ""))}
         </p>
       </div>
 
@@ -153,7 +149,7 @@ export function Busca() {
         <p className={estilos.ou}>ou</p>
         <p id={`${id}-explicacao`} className={estilos.explicacao}>
           <Icone nome="info" tamanho={20} />
-          <span>Sua localização só é usada neste aparelho, pra centralizar o mapa na área perto de você. Ela não é enviada nem guardada. O navegador vai pedir sua permissão.</span>
+          <span>{EXPLICACAO_DA_LOCALIZACAO}</span>
         </p>
         <Botao icone="localizacao" aria-describedby={`${id}-explicacao`} aria-disabled={localizacao === "localizando"} onClick={() => void usarMinhaLocalizacao()}>
           Usar minha localização
