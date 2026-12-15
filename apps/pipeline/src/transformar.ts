@@ -1,5 +1,6 @@
 import {
   CAMPOS_PERMITIDOS,
+  LOTE,
   normalizarTexto,
   classificarTipoVeiculo,
   periodoDaHora,
@@ -131,8 +132,6 @@ export function extrair(c: Campos, vistos: Set<string>): Resultado {
     },
   };
 }
-
-export const LOTE = { minimo: 20, janelaDias: 30, fracao: 0.8 } as const;
 
 function maiorJanela(dias: number[], tamanho: number) {
   const s = [...dias].sort((a, b) => a - b);
