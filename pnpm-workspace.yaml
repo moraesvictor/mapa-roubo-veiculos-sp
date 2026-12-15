@@ -3,3 +3,5 @@ packages:
   - packages/*
   - spikes/*/node
   - spikes/*/web
+allowBuilds:
+  esbuild: false
