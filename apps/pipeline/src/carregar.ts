@@ -1,4 +1,4 @@
-import { rm, writeFile } from "node:fs/promises";
+import { access, rename, rm, writeFile } from "node:fs/promises";
 import { DuckDBInstance } from "@duckdb/node-api";
 import type { Ocorrencia } from "@mapa/core";
 import type { Metadados } from "./extrair.ts";
@@ -33,8 +33,16 @@ const literal = (texto: string) => `'${texto.replaceAll("'", "''")}'`;
 const colunas = (tipos: Record<string, string>) => `{${Object.entries(tipos).map(([k, v]) => `${k}: ${literal(v)}`).join(", ")}}`;
 const ndjson = (linhas: readonly object[]) => linhas.map((l) => JSON.stringify(l)).join("\n") + "\n";
 
+const existe = (arquivo: string) =>
+  access(arquivo).then(
+    () => true,
+    () => false,
+  );
+
 export async function carregar(destino: string, temporarios: string, ocorrencias: readonly Ocorrencia[], zonas: readonly Combinacao[], release: Release) {
-  await rm(destino, { force: true });
+  const parcial = `${destino}.tmp-${process.pid}`;
+  const descartarParcial = () => Promise.all([rm(parcial, { force: true }), rm(`${parcial}.wal`, { force: true })]);
+  await descartarParcial();
   const arquivos = {
     ocorrencias: `${temporarios}/carga-ocorrencias.ndjson`,
     resumo: `${temporarios}/carga-resumo.ndjson`,
@@ -44,7 +52,21 @@ export async function carregar(destino: string, temporarios: string, ocorrencias
   await writeFile(arquivos.resumo, ndjson(zonas.map(({ chave, total, poucosRegistros }) => ({ chave, total, poucos_registros: poucosRegistros }))));
   await writeFile(arquivos.celulas, ndjson(zonas.flatMap(({ chave, celulas }) => celulas.map((c) => ({ chave, h3: c.h3, n: c.n, zona: c.zona })))));
 
-  const instancia = await DuckDBInstance.create(destino);
+  try {
+    await gravar(parcial, arquivos, release);
+    if (await existe(`${parcial}.wal`)) throw new Error(`${parcial}: WAL left after checkpoint`);
+    await rm(`${destino}.wal`, { force: true });
+    await rename(parcial, destino);
+  } catch (erro) {
+    await descartarParcial();
+    throw erro;
+  } finally {
+    await Promise.all(Object.values(arquivos).map((a) => rm(a, { force: true })));
+  }
+}
+
+async function gravar(arquivo: string, arquivos: { ocorrencias: string; resumo: string; celulas: string }, release: Release) {
+  const instancia = await DuckDBInstance.create(arquivo);
   const conexao = await instancia.connect();
   try {
     await conexao.run(`CREATE TABLE ocorrencias AS SELECT * FROM read_json(${literal(arquivos.ocorrencias)}, format = 'newline_delimited', columns = ${colunas(COLUNAS_OCORRENCIAS)}) ORDER BY data, familia, h3, periodo`);
@@ -55,6 +77,5 @@ export async function carregar(destino: string, temporarios: string, ocorrencias
   } finally {
     conexao.closeSync();
     instancia.closeSync();
-    await Promise.all(Object.values(arquivos).map((a) => rm(a, { force: true })));
   }
 }

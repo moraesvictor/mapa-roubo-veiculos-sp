@@ -2,13 +2,15 @@
 
 The data behind the BFF only changes when the monthly pipeline runs (D24). Every response that comes from `mapa.duckdb` is therefore a pure function of three things: the data version, the route and the (normalised) query. The cache strategy builds on that.
 
-Code: `apps/bff/src/cache.ts`, `apps/bff/src/resiliencia.ts`, `apps/bff/src/fonte.ts`, `apps/bff/src/app.ts`. Tests: `apps/bff/src/cache.test.ts`.
+Code: `apps/bff/src/cache.ts`, `apps/bff/src/resiliencia.ts`, `apps/bff/src/fonte.ts`, `apps/bff/src/app.ts`. Tests: `apps/bff/src/cache.test.ts` and the atomic replacement test in `apps/pipeline/src/zonas.test.ts`.
 
 ## Data version
 
 `versao` is a short hash of the `release` table (`processado_em` + `versao_do_pipeline`), which the pipeline writes together with the metadata on every run. A new pipeline run always produces a new version, even with the same SSP-SP spreadsheets.
 
-The BFF watches the database file (`DADOS`, default `data/tmp/pipeline/mapa.duckdb`) every `RECARREGAR_S` seconds (default 60) and on `SIGHUP`. It only reopens the file when its inode, size or modification time change, and only swaps when the version is different. The old connection is closed 30 s later so in-flight queries finish. The pipeline should write to a temporary file and `rename` it over the old one, so the BFF never opens a half-written file.
+The BFF watches the database file (`DADOS`, default `data/tmp/pipeline/mapa.duckdb`) every `RECARREGAR_S` seconds (default 60) and on `SIGHUP`. It only reopens the file when its inode, size or modification time change, and only swaps when the version is different. The old connection is closed 30 s later so in-flight queries finish.
+
+The pipeline replaces the file atomically (`apps/pipeline/src/carregar.ts`): it writes `mapa.duckdb.tmp-<pid>` in the same folder, runs `CHECKPOINT` and closes DuckDB (it fails if a `.wal` is left behind), removes any stale `mapa.duckdb.wal` and `rename`s the temporary file over `mapa.duckdb`. A reload therefore sees either the old file or the complete new one, never a half-written file. A BFF connection that is already open keeps reading the old inode until it is retired. If the load fails, the temporary files are removed and the current `mapa.duckdb` is left untouched.
 
 ## ETag
 
@@ -57,8 +59,8 @@ Not configured in this repository. This is how a CDN in front of the BFF is expe
 | Failure | What the BFF does | What the user sees |
 |---|---|---|
 | Database file missing at start | Starts anyway, logs `data unavailable` (`missing`), keeps checking every `RECARREGAR_S` | Data routes: `503 {"erro":"dados indisponíveis"}`, `Retry-After: 60`, `no-store`. `/healthz` 503. ZIP code lookup still works |
-| Database file appears or changes | Opens it, logs `data loaded` with the version, clears the query cache, new ETags | New data on the next request (or after the CDN/browser TTL) |
-| New file cannot be opened (corrupt, half-written) | Logs `data unavailable` (`open failed`), keeps serving the previous version | Nothing changes |
+| Database file appears or is replaced by the pipeline | Opens it, logs `data loaded` with the version, clears the query cache, new ETags | New data on the next request (or after the CDN/browser TTL) |
+| New file cannot be opened (corrupt, or written by hand without the atomic rename) | Logs `data unavailable` (`open failed`), keeps serving the previous version | Nothing changes |
 | Database file removed while running | Keeps the open connection and the current version | Nothing changes |
 | DuckDB query throws | The failed result is dropped from the cache, Hono returns 500 (`no-store`) | Error state in the web app; a CDN with `stale-if-error` may serve the last good answer |
 | ViaCEP slow | Request aborted after 3 s | `502 {"erro":"serviço de CEP indisponível"}` (existing message) |
