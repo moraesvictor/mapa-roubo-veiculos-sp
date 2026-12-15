@@ -1,0 +1,17 @@
+{
+  "name": "@mapa/medir",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "medir": "node src/medir.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "13.8.0",
+    "puppeteer-core": "26.1.0",
+    "typescript": "~6.0.3"
+  }
+}
