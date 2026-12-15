@@ -1,0 +1,19 @@
+.reportar {
+  display: grid;
+  gap: var(--espaco-1);
+}
+
+.link {
+  display: inline-flex;
+  gap: var(--espaco-2);
+  align-items: center;
+  justify-self: start;
+  min-height: 44px;
+  font: var(--texto-rotulo-chip);
+  color: var(--cor-marca-principal);
+}
+
+.nota {
+  font: var(--texto-legenda);
+  color: var(--cor-texto-secundario);
+}

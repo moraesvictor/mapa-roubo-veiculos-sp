@@ -142,6 +142,7 @@ export const RespostaModelos = z.object({
   ...Janela,
   veiculo: Veiculo,
   modelos: z.array(z.object({ familia: z.string(), nome: z.string(), total: z.number().int().min(5) })).describe("Famílias com 5 ou mais ocorrências nos últimos 12 meses, da mais registrada pra menos"),
+  raros: z.array(z.object({ familia: z.string(), nome: z.string() })).describe("Famílias com 1 a 4 ocorrências nos últimos 12 meses, em ordem alfabética e sem contagem"),
 });
 export type RespostaModelos = z.infer<typeof RespostaModelos>;
 

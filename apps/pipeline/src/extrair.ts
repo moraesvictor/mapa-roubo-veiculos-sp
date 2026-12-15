@@ -12,6 +12,7 @@ export interface Metadados {
   lotes: { grupos: number; registros: number };
   foraDoMapa: number;
   familias: { distintas: number; modeloNaoIdentificado: number };
+  ruasAjustadasAoOsm: number;
 }
 
 export interface Fonte {
@@ -19,11 +20,12 @@ export interface Fonte {
   ler: (aoLer: (linha: Linha) => void) => Promise<{ linhas: number }>;
 }
 
-export async function extrairOcorrencias(fontes: readonly Fonte[]): Promise<{ ocorrencias: Ocorrencia[]; metadados: Metadados }> {
+export async function extrairOcorrencias(fontes: readonly Fonte[], canonizarRua?: (rua: string) => string): Promise<{ ocorrencias: Ocorrencia[]; metadados: Metadados }> {
   const vistos = new Set<string>();
   const extraidos: Extraido[] = [];
   const descartados: Record<Motivo, number> = { "fora-da-capital": 0, "nao-subtracao": 0, "fora-da-d4": 0, "sem-data": 0, duplicado: 0 };
   const arquivos: Metadados["arquivos"] = [];
+  let ruasAjustadasAoOsm = 0;
 
   for (const fonte of fontes) {
     let cabecalhoVisto = false;
@@ -36,8 +38,14 @@ export async function extrairOcorrencias(fontes: readonly Fonte[]): Promise<{ oc
         if (faltando.length) throw new Error(`${fonte.nome}: colunas obrigatórias ausentes: ${faltando.join(", ")}`);
       }
       const r = extrair(canonizar(linha), vistos);
-      if (r.ok) extraidos.push(r.extraido);
-      else descartados[r.motivo]++;
+      if (!r.ok) {
+        descartados[r.motivo]++;
+        return;
+      }
+      const { rua } = r.extraido.ocorrencia;
+      const canonica = rua && canonizarRua ? canonizarRua(rua) : rua;
+      if (canonica !== rua) ruasAjustadasAoOsm++;
+      extraidos.push(canonica === rua ? r.extraido : { ...r.extraido, ocorrencia: { ...r.extraido.ocorrencia, rua: canonica } });
     });
     arquivos.push({ nome: fonte.nome, linhas, colunasDesconhecidas: desconhecidas });
   }
@@ -67,6 +75,7 @@ export async function extrairOcorrencias(fontes: readonly Fonte[]): Promise<{ oc
         distintas: new Set(ocorrencias.map((o) => o.familia)).size,
         modeloNaoIdentificado: ocorrencias.filter((o) => o.familia.endsWith("NAO IDENTIFICADO") || o.familia.endsWith("NAO IDENTIFICADO)")).length,
       },
+      ruasAjustadasAoOsm,
     },
   };
 }

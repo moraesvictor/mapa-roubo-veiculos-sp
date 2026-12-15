@@ -1,4 +1,5 @@
 import { fatiaDe, simplificar, type Lugar } from "@mapa/core";
+import { readFile } from "node:fs/promises";
 import { cellToLatLng, gridDisk, latLngToCell } from "h3-js";
 
 export interface ElementoOsm {
@@ -108,4 +109,12 @@ export function fatiar(lugares: readonly Lugar[]): Map<string, Lugar[]> {
     for (const chave of chaves) fatias.set(chave, [...(fatias.get(chave) ?? []), l]);
   }
   return fatias;
+}
+
+export async function lerElementosOsm(pasta: URL, nome: string): Promise<ElementoOsm[]> {
+  try {
+    return (JSON.parse(await readFile(new URL(`${nome}.json`, pasta), "utf8")) as { elements: ElementoOsm[] }).elements;
+  } catch {
+    throw new Error(`Falta ${pasta.pathname}${nome}.json. Rode antes: pnpm --filter @mapa/pipeline osm:baixar`);
+  }
 }

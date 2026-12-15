@@ -115,9 +115,10 @@ describe("BFF", () => {
     expect(corpo.zona).toBe(false);
   });
 
-  it("modelos: só famílias identificadas com 5 ou mais", async () => {
+  it("modelos: famílias identificadas com 5 ou mais e raras sem contagem", async () => {
     const corpo = RespostaModelos.parse(await (await get("/v1/modelos?veiculo=moto")).json());
     expect(corpo.modelos.map((m) => m.nome)).toEqual(["Honda CG 160"]);
+    expect(corpo.raros).toEqual([{ familia: "SUZUKI RARA 125", nome: "Suzuki Rara 125" }]);
     expect((await get("/v1/modelos?veiculo=bicicleta")).status).toBe(400);
   });
 

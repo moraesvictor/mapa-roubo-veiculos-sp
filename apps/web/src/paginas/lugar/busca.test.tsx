@@ -103,9 +103,9 @@ describe("Busca de endereço", () => {
     expect(await screen.findByText(/Nada encontrado/)).toBeTruthy();
   });
 
-  it("explica que o endereço não sai do aparelho", () => {
+  it("explica o que fica no aparelho e o que vai ao servidor", () => {
     render(<App caminhoInicial="/lugar/busca" />);
-    expect(screen.getByText(/o endereço não é enviado/)).toBeTruthy();
+    expect(screen.getByText("Ruas e bairros são buscados no seu aparelho. O CEP é consultado no ViaCEP pelo nosso servidor e não fica guardado.")).toBeTruthy();
   });
 });
 

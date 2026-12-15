@@ -242,13 +242,6 @@
   color: var(--cor-texto-secundario);
 }
 
-.aviso {
-  padding: var(--espaco-3);
-  font: var(--texto-legenda);
-  background: var(--cor-superficie-nota);
-  border-radius: var(--raio-cartao);
-}
-
 .selo {
   justify-self: start;
   padding: var(--espaco-1) var(--espaco-2);

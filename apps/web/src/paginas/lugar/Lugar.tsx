@@ -167,6 +167,7 @@ export function Lugar() {
                 area={detalhe?.dados}
                 carregando={detalhe?.estado === "carregando"}
                 descricao={descricao}
+                consulta={consulta}
                 aoFechar={() => (local ? limparLocal() : atualizar({ area: null }))}
               />
               {local && ehRua && <TotalDaRua nome={local} total={totalDaRua?.estado === "pronto" ? totalDaRua.dados.total : undefined} />}

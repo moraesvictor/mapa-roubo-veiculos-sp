@@ -45,13 +45,13 @@ export const TotalDaRuaPronto: Historia = { render: () => <TotalDaRua nome="Aven
 export const TotalDaRuaMenosDeCinco: Historia = { render: () => <TotalDaRua nome="Rua Augusta" total={null} /> };
 
 export const DetalheCarregando: Historia = {
-  render: () => <DetalheDaArea area={undefined} carregando descricao="roubos e furtos de motos" aoFechar={() => undefined} />,
+  render: () => <DetalheDaArea area={undefined} carregando descricao="roubos e furtos de motos" consulta="veiculo=moto" aoFechar={() => undefined} />,
 };
 
 export const DetalheZonaDeConcentracao: Historia = {
-  render: () => <DetalheDaArea area={area} carregando={false} descricao="roubos e furtos de motos" aoFechar={() => undefined} titulo="Avenida Paulista" />,
+  render: () => <DetalheDaArea area={area} carregando={false} descricao="roubos e furtos de motos" consulta="veiculo=moto" aoFechar={() => undefined} titulo="Avenida Paulista" />,
 };
 
 export const DetalheSemZona: Historia = {
-  render: () => <DetalheDaArea area={{ ...area, zona: false, total: null }} carregando={false} descricao="roubos e furtos de motos" aoFechar={() => undefined} />,
+  render: () => <DetalheDaArea area={{ ...area, zona: false, total: null }} carregando={false} descricao="roubos e furtos de motos" consulta="veiculo=moto" aoFechar={() => undefined} />,
 };

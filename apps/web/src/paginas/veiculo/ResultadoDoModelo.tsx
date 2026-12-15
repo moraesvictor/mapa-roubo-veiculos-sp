@@ -1,7 +1,10 @@
 import { descreverVariacao, formatarMilhar, PERIODOS_DO_DIA, ROTULOS, RespostaModelo, type Contagem, type TipoVeiculo } from "@mapa/core";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
+import { Aviso } from "../../componentes/Aviso.tsx";
+import { ReportarProblema } from "../../componentes/ReportarProblema.tsx";
 import { useRecurso } from "../../dados/api.ts";
+import { LIMITACOES } from "../../dados/limitacoes.ts";
 import { Icone } from "../../icones/Icone.tsx";
 import estilos from "./Veiculo.module.css";
 
@@ -61,10 +64,7 @@ export function ResultadoDoModelo() {
                   nos últimos 12 meses, roubos e furtos somados{dados.posicao ? ` · ${ordinal(dados.posicao)} entre ${tipo === "moto" ? "as motos" : "os carros"}` : ""}
                 </p>
               </div>
-              <p className={estilos.info}>
-                <Icone nome="info" tamanho={20} />
-                Modelos mais comuns nas ruas também aparecem mais nos registros. Posição alta não quer dizer, sozinha, mais risco.
-              </p>
+              <Aviso entenda>{LIMITACOES.modelo}</Aviso>
               {dados.posicao && (
                 <Link to={`/ranking?veiculo=${tipo}&seu=${encodeURIComponent(dados.familia)}`} className={estilos.link}>
                   Ver no ranking de {tipo === "moto" ? "motos" : "carros"} <Icone nome="seta" tamanho={20} />
@@ -73,6 +73,7 @@ export function ResultadoDoModelo() {
               <Link to={`/lugar?veiculo=${tipo}&modelo=${encodeURIComponent(dados.familia)}`} className={estilos.principal}>
                 Ver no mapa onde houve mais registros
               </Link>
+              <ReportarProblema contexto={{ tipo: "modelo", veiculo: dados.veiculo, familia: dados.familia, nome: dados.nome, atualizadoAte: dados.atualizadoAte }} />
             </div>
 
             <div className={estilos.coluna}>

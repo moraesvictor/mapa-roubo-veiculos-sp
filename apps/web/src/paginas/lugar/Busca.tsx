@@ -143,7 +143,7 @@ export function Busca() {
         </p>
       </div>
 
-      <p className={estilos.nota}>A busca roda no seu aparelho e o endereço não é enviado.</p>
+      <p className={estilos.nota}>Ruas e bairros são buscados no seu aparelho. O CEP é consultado no ViaCEP pelo nosso servidor e não fica guardado.</p>
 
       <div className={estilos.localizacao}>
         <p className={estilos.ou}>ou</p>

@@ -8,6 +8,9 @@ import {
   type RespostaArea,
   type RespostaZonas,
 } from "@mapa/core";
+import { Aviso } from "../../componentes/Aviso.tsx";
+import { LIMITACOES } from "../../dados/limitacoes.ts";
+import { ReportarProblema } from "../../componentes/ReportarProblema.tsx";
 import { Icone } from "../../icones/Icone.tsx";
 import estilos from "./Lugar.module.css";
 
@@ -34,15 +37,12 @@ export function Resumo({ zonas, descricao, modelo = null }: { zonas: RespostaZon
       <h2 id="titulo-resumo">São Paulo, cidade toda</h2>
       <p aria-live="polite">{zonas ? `${formatarContagem(zonas.total)} ${descricao}.` : "Carregando…"}</p>
       {modelo ? (
-        <p className={estilos.aviso} role="note">
-          Com filtro de modelo, o mapa mostra só as áreas com 5 ou mais ocorrências do {modelo}, sem marcar zonas de concentração.
-        </p>
+        <Aviso tipo="informacao">Com filtro de modelo, o mapa mostra só as áreas com 5 ou mais ocorrências do {modelo}, sem marcar zonas de concentração.</Aviso>
       ) : zonas?.poucosRegistros && (
-        <p className={estilos.aviso} role="note">
-          Poucos registros com esse filtro (menos de 200): o mapa mostra as contagens, mas não marca zonas de concentração.
-        </p>
+        <Aviso tipo="informacao">Poucos registros com esse filtro (menos de 200): o mapa mostra as contagens, mas não marca zonas de concentração.</Aviso>
       )}
-      <p className={estilos.nota}>Pode refletir mais veículos circulando por aqui. Toque numa área do mapa pra ver o detalhe.</p>
+      <Aviso entenda>{LIMITACOES.cidade}</Aviso>
+      <p className={estilos.nota}>Toque numa área do mapa pra ver o detalhe.</p>
     </section>
   );
 }
@@ -59,7 +59,21 @@ export function TotalDaRua({ nome, total }: { nome: string; total: Contagem | un
   );
 }
 
-export function DetalheDaArea({ area, descricao, aoFechar, carregando, titulo }: { area: RespostaArea | undefined; descricao: string; aoFechar: () => void; carregando: boolean; titulo?: string | undefined }) {
+export function DetalheDaArea({
+  area,
+  descricao,
+  consulta,
+  aoFechar,
+  carregando,
+  titulo,
+}: {
+  area: RespostaArea | undefined;
+  descricao: string;
+  consulta: string;
+  aoFechar: () => void;
+  carregando: boolean;
+  titulo?: string | undefined;
+}) {
   const maior = Math.max(1, ...PERIODOS_DO_DIA.map((p) => area?.porPeriodo[p] ?? 0));
   return (
     <section className={estilos.detalhe} aria-labelledby="titulo-detalhe" aria-busy={carregando}>
@@ -96,6 +110,8 @@ export function DetalheDaArea({ area, descricao, aoFechar, carregando, titulo }:
           <p>
             {valor(area.porTipoDeLocal["via-publica"])} em via pública · {valor(area.porTipoDeLocal.estacionamento)} em estacionamento
           </p>
+          <Aviso entenda>{LIMITACOES.area}</Aviso>
+          <ReportarProblema contexto={{ tipo: "area", celula: area.h3, filtros: descricao, consulta, atualizadoAte: area.atualizadoAte }} />
         </>
       )}
     </section>

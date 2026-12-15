@@ -145,6 +145,15 @@ describe("local (D6, D22)", () => {
     expect(ruaSemNumero("RUA RIO BRANCO")).toBe("RUA RIO BRANCO");
   });
 
+  it("ajusta o nome da rua ao índice OSM quando recebe um canonizador e conta os ajustes", async () => {
+    const { ocorrencias, metadados } = await extrairOcorrencias(
+      [fonte([linha({ LOGRADOURO: "AV PAULISTA, 1578" }), linha({ LOGRADOURO: "RUA AUGUSTA" }), linha({ LOGRADOURO: "VEDAÇÃO DA DIVULGAÇÃO" })])],
+      (rua) => (rua === "AVENIDA PAULISTA" ? "AVENIDA PAULISTA AJUSTADA" : rua),
+    );
+    expect(ocorrencias.map((o) => o.rua)).toEqual(["AVENIDA PAULISTA AJUSTADA", "RUA AUGUSTA", null]);
+    expect(metadados.ruasAjustadasAoOsm).toBe(1);
+  });
+
   it("tipo de local em 3 grupos, residência escondida em outros", () => {
     expect(tipoDeLocal("Via Pública")).toBe("via-publica");
     expect(tipoDeLocal("Estacionamento/Garagem")).toBe("estacionamento");
