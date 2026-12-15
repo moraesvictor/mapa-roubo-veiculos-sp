@@ -1,6 +1,6 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import { CORES, ESCALA_DO_MAPA, niveisDaEscala, OPACIDADE_DAS_ZONAS, type RespostaGeometria, type RespostaZonas } from "@mapa/core";
-import { AttributionControl, Map as MapaLibre, setWorkerUrl, type ExpressionSpecification, type LngLatBoundsLike } from "maplibre-gl";
+import { AttributionControl, Map as MapaLibre, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource, type LngLatBoundsLike } from "maplibre-gl";
 import urlDoWorker from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import estilos from "./MapaDeZonas.module.css";
@@ -42,7 +42,8 @@ const folgas = (container: HTMLElement) =>
 
 const corPorNivel = ["match", ["coalesce", ["feature-state", "nivel"], 0], ...ESCALA_DO_MAPA.flatMap((c, i) => [i, c]), ESCALA_DO_MAPA[0]] as unknown as ExpressionSpecification;
 
-const comEstado = (estado: string) => ["case", ["boolean", ["feature-state", estado], false], 1, 0] as ExpressionSpecification;
+type Papel = "selecao" | "cursor";
+const comPapel = (papel: Papel) => ["==", ["get", "papel"], papel] as ExpressionSpecification;
 
 const SETAS: readonly string[] = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"] satisfies Seta[];
 
@@ -62,15 +63,15 @@ export default function MapaDeZonas({ geometria, zonas, selecionada, referencia 
   const aoSelecionarRef = useRef(aoSelecionar);
   const [pronto, setPronto] = useState(false);
   const anteriores = useRef<string[]>([]);
-  const selecaoAnterior = useRef<string | null>(null);
   const aproximarProxima = useRef(false);
-  const cursorAnterior = useRef<string | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [focado, setFocado] = useState(false);
   const [anuncio, setAnuncio] = useState("");
   const id = useId();
   const centros = useMemo(() => centrosEmKm(geometria), [geometria]);
   const visiveis = useMemo(() => zonas?.celulas.map(([h3]) => h3) ?? [], [zonas]);
+  const porH3 = useMemo(() => new Map(geometria.features.map((f) => [f.properties.h3, f])), [geometria]);
+  const ativo = focado ? cursor : null;
 
   useEffect(() => {
     aoSelecionarRef.current = aoSelecionar;
@@ -123,29 +124,16 @@ export default function MapaDeZonas({ geometria, zonas, selecionada, referencia 
         },
         primeiroRotulo,
       );
-      mapa.addLayer({
-        id: "selecao-halo",
-        type: "line",
-        source: "zonas",
-        paint: { "line-color": CORES["superficie-padrao"], "line-width": 8, "line-opacity": comEstado("selecionada") },
-      });
-      mapa.addLayer({
-        id: "selecao",
-        type: "line",
-        source: "zonas",
-        paint: { "line-color": CORES["marca-principal"], "line-width": 4, "line-opacity": comEstado("selecionada") },
-      });
-      mapa.addLayer({
-        id: "cursor-halo",
-        type: "line",
-        source: "zonas",
-        paint: { "line-color": CORES["superficie-padrao"], "line-width": 8, "line-opacity": comEstado("cursor") },
-      });
+      mapa.addSource("destaques", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      mapa.addLayer({ id: "selecao-halo", type: "line", source: "destaques", filter: comPapel("selecao"), paint: { "line-color": CORES["superficie-padrao"], "line-width": 8 } });
+      mapa.addLayer({ id: "selecao", type: "line", source: "destaques", filter: comPapel("selecao"), paint: { "line-color": CORES["marca-principal"], "line-width": 4 } });
+      mapa.addLayer({ id: "cursor-halo", type: "line", source: "destaques", filter: comPapel("cursor"), paint: { "line-color": CORES["superficie-padrao"], "line-width": 8 } });
       mapa.addLayer({
         id: "cursor",
         type: "line",
-        source: "zonas",
-        paint: { "line-color": CORES["texto-principal"], "line-width": 3, "line-dasharray": [2, 1], "line-opacity": comEstado("cursor") },
+        source: "destaques",
+        filter: comPapel("cursor"),
+        paint: { "line-color": CORES["texto-principal"], "line-width": 3, "line-dasharray": [2, 1] },
       });
       mapa.on("click", "areas", (evento) => {
         const h3 = evento.features?.[0]?.properties["h3"];
@@ -175,9 +163,17 @@ export default function MapaDeZonas({ geometria, zonas, selecionada, referencia 
   useEffect(() => {
     const mapa = mapaRef.current;
     if (!pronto || !mapa) return;
-    if (selecaoAnterior.current) mapa.setFeatureState({ source: "zonas", id: selecaoAnterior.current }, { selecionada: false });
+    const destaques = ([[selecionada, "selecao"], [ativo, "cursor"]] as const).flatMap(([h3, papel]) => {
+      const feicao = h3 ? porH3.get(h3) : undefined;
+      return feicao ? [{ ...feicao, properties: { h3: feicao.properties.h3, papel } }] : [];
+    });
+    mapa.getSource<GeoJSONSource>("destaques")?.setData({ type: "FeatureCollection", features: destaques });
+  }, [pronto, selecionada, ativo, porH3]);
+
+  useEffect(() => {
+    const mapa = mapaRef.current;
+    if (!pronto || !mapa) return;
     if (selecionada) {
-      mapa.setFeatureState({ source: "zonas", id: selecionada }, { selecionada: true });
       const centro = centroGeografico(geometria, selecionada);
       const pertoDeVoce = aproximarProxima.current;
       if (centro && (aproximar || pertoDeVoce || !mapa.getBounds().contains(centro)))
@@ -188,17 +184,7 @@ export default function MapaDeZonas({ geometria, zonas, selecionada, referencia 
         });
     }
     aproximarProxima.current = false;
-    selecaoAnterior.current = selecionada;
   }, [pronto, selecionada, geometria, aproximar]);
-
-  useEffect(() => {
-    const mapa = mapaRef.current;
-    if (!pronto || !mapa) return;
-    if (cursorAnterior.current) mapa.setFeatureState({ source: "zonas", id: cursorAnterior.current }, { cursor: false });
-    const ativo = focado ? cursor : null;
-    if (ativo) mapa.setFeatureState({ source: "zonas", id: ativo }, { cursor: true });
-    cursorAnterior.current = ativo;
-  }, [pronto, cursor, focado]);
 
   const inicial = () => {
     if (selecionada && visiveis.includes(selecionada)) return selecionada;
