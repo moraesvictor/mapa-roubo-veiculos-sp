@@ -32,9 +32,11 @@ pnpm dev
 |---|---|
 | `pnpm dev` | Runs web and BFF in watch mode |
 | `pnpm lint` | ESLint with TypeScript, React Hooks and jsx-a11y (strict) rules |
-| `pnpm test` | Runs every package's tests, including axe accessibility checks on the web app |
+| `pnpm test` | Runs every package's tests, including axe accessibility checks on the web app and on every catalog story |
 | `pnpm typecheck` | Type-checks every package |
 | `pnpm build` | Builds every package |
+| `pnpm --filter @mapa/web catalogo` | Component catalog (Storybook) at http://localhost:6006, with the accessibility panel (axe) on every story |
+| `pnpm --filter @mapa/web catalogo:build` | Builds the static catalog into `apps/web/storybook-static/` |
 | `pnpm --filter @mapa/pipeline baixar` | Downloads the last 3 years of SSP-SP spreadsheets from the official index into `data/raw/` (skips unchanged files by ETag) |
 | `pnpm --filter @mapa/pipeline osm:baixar` | Downloads SP streets and neighbourhoods from OpenStreetMap (Overpass) into `data/tmp/osm/` |
 | `pnpm --filter @mapa/pipeline busca` | Builds the street/neighbourhood search index (300 static shards, ODbL) into `data/tmp/pipeline/publico/busca/`, served by the web app |
