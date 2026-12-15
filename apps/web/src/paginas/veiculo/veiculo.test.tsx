@@ -185,6 +185,27 @@ describe("Meu veículo", () => {
   });
 });
 
+describe("Limitações e reportar problema no modelo", () => {
+  it("resultado do modelo explica as limitações e reporta só a família, sem violações do axe", async () => {
+    const { container } = render(<App caminhoInicial="/meu-veiculo/moto/HONDA%20CG%20160" />);
+    await screen.findByText("3,9 mil ocorrências registradas");
+    const nota = screen.getByRole("note");
+    expect(nota.textContent).toContain("muito furto não chega à polícia");
+    expect(screen.getByRole("link", { name: "Entenda os dados" }).getAttribute("href")).toBe("/sobre");
+    const url = new URL(screen.getByRole("link", { name: "Reportar problema neste dado" }).getAttribute("href") ?? "");
+    expect(url.searchParams.get("title")).toBe("Problema no dado: Honda CG 160 (moto)");
+    expect(url.searchParams.get("contexto")).toBe("Modelo: Honda CG 160\nFamília: HONDA CG 160\nVeículo: moto\nDados até: 30/09/2026");
+    expect(await violacoesDeAcessibilidade(container)).toEqual([]);
+  });
+
+  it("ranking avisa que mostra registros, não risco", async () => {
+    render(<App caminhoInicial="/ranking?veiculo=moto" />);
+    await screen.findAllByText("↓ caiu 19% vs. 12 meses anteriores");
+    expect(screen.getByRole("note").textContent).toContain("O ranking mostra registros, não o risco de cada modelo.");
+    expect(screen.getByText("Últimos 12 meses (01/10/2025 a 30/09/2026).")).toBeTruthy();
+  });
+});
+
 describe("Ranking", () => {
   it("lista com variação, marca o seu modelo e mostra outros e não identificados", async () => {
     const { container } = render(<App caminhoInicial="/ranking?veiculo=moto&seu=HONDA%20CG%20160" />);

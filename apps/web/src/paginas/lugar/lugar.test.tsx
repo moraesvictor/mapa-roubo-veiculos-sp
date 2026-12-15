@@ -90,6 +90,30 @@ describe("Lugar", () => {
     expect(await screen.findByText("10.079 ocorrências registradas com moto, nos últimos 12 meses.")).toBeTruthy();
   });
 
+  it("explica as limitações perto dos dados, uma vez por tela, com link pro Sobre", async () => {
+    render(<App caminhoInicial="/lugar?veiculo=moto" />);
+    await screen.findByText(/10.079 ocorrências/);
+    const notas = screen.getAllByRole("note").filter((n) => n.textContent?.includes("não chega à polícia"));
+    expect(notas).toHaveLength(1);
+    expect(notas[0]?.textContent).toContain("Onde circulam mais veículos também há mais registros");
+    expect(screen.getByRole("link", { name: "Entenda os dados" }).getAttribute("href")).toBe("/sobre");
+  });
+
+  it("detalhe da área explica o local aproximado e reporta problema sem o endereço buscado", async () => {
+    const { container } = render(<App caminhoInicial="/lugar?veiculo=moto&area=88a8100cc7fffff&local=Rua+Augusta&categoria=rua&celulas=88a8100cc7fffff" />);
+    await screen.findByRole("heading", { name: "59 ocorrências registradas" });
+    expect(screen.getByRole("note").textContent).toContain("O local é aproximado: cada registro entra numa área de cerca de 1 km.");
+    const link = screen.getByRole("link", { name: "Reportar problema neste dado" });
+    const href = link.getAttribute("href") ?? "";
+    const url = new URL(href);
+    expect(url.searchParams.get("title")).toBe("Problema no dado: área 88a8100cc7fffff");
+    expect(url.searchParams.get("contexto")).toContain("Dados até: 30/09/2026");
+    expect(url.searchParams.get("contexto")).toContain("Consulta: veiculo=moto");
+    expect(decodeURIComponent(href)).not.toMatch(/Augusta|local=|celulas=|categoria=/);
+    expect(decodeURIComponent(href)).not.toMatch(/-?\d{1,3}\.\d{3,}/);
+    expect(await violacoesDeAcessibilidade(container)).toEqual([]);
+  });
+
   it("dá erro amigável com tentar de novo quando a API falha", async () => {
     respostas["/api/v1/zonas?veiculo=carro"] = undefined;
     render(<App caminhoInicial="/lugar?veiculo=carro" />);

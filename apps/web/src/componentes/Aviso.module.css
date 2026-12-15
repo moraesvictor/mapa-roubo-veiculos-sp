@@ -1,0 +1,31 @@
+.aviso {
+  display: flex;
+  gap: var(--espaco-3);
+  align-items: flex-start;
+  padding: var(--espaco-3) var(--espaco-4);
+  font: var(--texto-legenda);
+  color: var(--cor-texto-principal);
+  border-radius: var(--raio-cartao);
+}
+
+.aviso svg {
+  flex: none;
+}
+
+.aviso a {
+  display: inline-block;
+  padding: var(--espaco-1) 0;
+  font-weight: 600;
+}
+
+.limitacao {
+  background: var(--cor-superficie-nota);
+}
+
+.informacao {
+  background: var(--cor-marca-suave);
+}
+
+.informacao svg {
+  color: var(--cor-marca-principal);
+}

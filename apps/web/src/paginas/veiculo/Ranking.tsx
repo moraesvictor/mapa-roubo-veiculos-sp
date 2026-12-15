@@ -2,8 +2,9 @@ import { formatarMilhar, RespostaRanking, type TipoVeiculo } from "@mapa/core";
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Chip } from "../../componentes/Chip.tsx";
+import { Aviso } from "../../componentes/Aviso.tsx";
 import { useRecurso } from "../../dados/api.ts";
-import { Icone } from "../../icones/Icone.tsx";
+import { LIMITACOES } from "../../dados/limitacoes.ts";
 import { caminhoDoModelo } from "./MeuVeiculo.tsx";
 import estilos from "./Veiculo.module.css";
 
@@ -53,10 +54,8 @@ export function Ranking() {
           ))}
         </fieldset>
       </div>
-      <p className={estilos.info}>
-        <Icone nome="info" tamanho={20} />
-        Modelos mais comuns nas ruas também aparecem mais nos registros. Últimos 12 meses{dados ? ` (${dados.desde.split("-").reverse().join("/")} a ${dados.atualizadoAte.split("-").reverse().join("/")})` : ""}.
-      </p>
+      <p className={estilos.nota}>Últimos 12 meses{dados ? ` (${dados.desde.split("-").reverse().join("/")} a ${dados.atualizadoAte.split("-").reverse().join("/")})` : ""}.</p>
+      <Aviso entenda>{LIMITACOES.ranking}</Aviso>
 
       {ranking?.estado === "erro" ? (
         <p role="alert">Não deu pra carregar o ranking agora.</p>
