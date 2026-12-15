@@ -2,6 +2,7 @@ import type { PeriodoDoDia, TipoDeDia, TipoOcorrencia, TipoVeiculo } from "./dom
 
 export const RESOLUCAO_H3 = 8;
 export const K_MINIMO = 5;
+export const LOTE = { minimo: 20, janelaDias: 30, fracao: 0.8 } as const;
 
 export const TIPOS_DE_LOCAL = ["via-publica", "estacionamento", "outros"] as const;
 export type TipoDeLocal = (typeof TIPOS_DE_LOCAL)[number];
