@@ -1,5 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import { CORES, ESCALA_DO_MAPA, niveisDaEscala, type RespostaGeometria, type RespostaZonas } from "@mapa/core";
+import { CORES, ESCALA_DO_MAPA, niveisDaEscala, OPACIDADE_DAS_ZONAS, type RespostaGeometria, type RespostaZonas } from "@mapa/core";
 import { AttributionControl, Map as MapaLibre, setWorkerUrl, type ExpressionSpecification, type LngLatBoundsLike } from "maplibre-gl";
 import urlDoWorker from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -106,7 +106,7 @@ export default function MapaDeZonas({ geometria, zonas, selecionada, referencia 
           id: "areas",
           type: "fill",
           source: "zonas",
-          paint: { "fill-color": corPorNivel, "fill-opacity": ["case", ["boolean", ["feature-state", "visivel"], false], 0.6, 0] },
+          paint: { "fill-color": corPorNivel, "fill-opacity": ["case", ["boolean", ["feature-state", "visivel"], false], OPACIDADE_DAS_ZONAS, 0] },
         },
         primeiroRotulo,
       );
@@ -123,6 +123,12 @@ export default function MapaDeZonas({ geometria, zonas, selecionada, referencia 
         },
         primeiroRotulo,
       );
+      mapa.addLayer({
+        id: "selecao-halo",
+        type: "line",
+        source: "zonas",
+        paint: { "line-color": CORES["superficie-padrao"], "line-width": 8, "line-opacity": comEstado("selecionada") },
+      });
       mapa.addLayer({
         id: "selecao",
         type: "line",
