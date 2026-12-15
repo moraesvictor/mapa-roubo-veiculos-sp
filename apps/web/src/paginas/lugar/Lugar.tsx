@@ -2,6 +2,7 @@ import { chipsAtivos, consultaDosFiltros, descreverFiltros, nomeDoModelo, pertoD
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Botao } from "../../componentes/Botao.tsx";
+import { ErroDeCarregamento } from "../../componentes/ErroDeCarregamento.tsx";
 import { useRecurso } from "../../dados/api.ts";
 import { comConsulta, comModelo, useFiltros } from "../../dados/useFiltros.ts";
 import { Icone } from "../../icones/Icone.tsx";
@@ -183,10 +184,7 @@ export function Lugar() {
 
       <div className={estilos.areaDoMapa}>
         {erro?.estado === "erro" ? (
-          <div className={estilos.erro} role="alert">
-            <p>Não deu pra carregar o mapa agora.</p>
-            <Botao onClick={erro.tentarDeNovo}>Tentar de novo</Botao>
-          </div>
+          <ErroDeCarregamento {...erro} mensagem="Não deu pra carregar o mapa agora." className={estilos.erro} />
         ) : geometria?.estado === "pronto" ? (
           <Suspense fallback={<div className={estilos.carregandoMapa}>Carregando mapa…</div>}>
             <MapaDeZonas

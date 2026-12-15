@@ -1,0 +1,13 @@
+:where(.erro) {
+  display: grid;
+  justify-items: start;
+  gap: var(--espaco-3);
+}
+
+.liberado {
+  font: var(--texto-legenda);
+}
+
+.liberado:empty {
+  display: none;
+}

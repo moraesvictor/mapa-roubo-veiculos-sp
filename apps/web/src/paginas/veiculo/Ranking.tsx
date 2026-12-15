@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Chip } from "../../componentes/Chip.tsx";
 import { Aviso } from "../../componentes/Aviso.tsx";
+import { ErroDeCarregamento } from "../../componentes/ErroDeCarregamento.tsx";
 import { useRecurso } from "../../dados/api.ts";
 import { LIMITACOES } from "../../dados/limitacoes.ts";
 import { caminhoDoModelo } from "./MeuVeiculo.tsx";
@@ -58,7 +59,7 @@ export function Ranking() {
       <Aviso entenda>{LIMITACOES.ranking}</Aviso>
 
       {ranking?.estado === "erro" ? (
-        <p role="alert">Não deu pra carregar o ranking agora.</p>
+        <ErroDeCarregamento {...ranking} mensagem="Não deu pra carregar o ranking agora." />
       ) : (
         <>
           <ol className={estilos.ranking} aria-busy={ranking?.estado !== "pronto"}>

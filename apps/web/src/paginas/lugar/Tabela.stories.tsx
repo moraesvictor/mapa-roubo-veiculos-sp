@@ -47,4 +47,20 @@ export const Erro: Historia = {
   },
 };
 
+export const BaseCarregando: Historia = {
+  beforeEach: () => simularApi({ [URL_DA_AREA]: "base-carregando" }),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByRole("status")).toHaveTextContent("Os dados estão sendo carregados.");
+  },
+};
+
+export const LimiteDeConsultas: Historia = {
+  beforeEach: () => simularApi({ [URL_DA_AREA]: "limite" }),
+  play: async ({ canvasElement }) => {
+    const tela = within(canvasElement);
+    await expect(await tela.findByRole("alert")).toHaveTextContent("Muitas consultas seguidas.");
+    await expect(tela.getByRole("button", { name: /Tentar de novo em \d+ s/ })).toHaveAttribute("aria-disabled", "true");
+  },
+};
+
 export const SemArea: Historia = { parameters: { rota: "/lugar/tabela" } };

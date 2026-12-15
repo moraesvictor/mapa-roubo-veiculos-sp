@@ -2,6 +2,7 @@ import { descreverVariacao, formatarMilhar, PERIODOS_DO_DIA, ROTULOS, RespostaMo
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Aviso } from "../../componentes/Aviso.tsx";
+import { ErroDeCarregamento } from "../../componentes/ErroDeCarregamento.tsx";
 import { ReportarProblema } from "../../componentes/ReportarProblema.tsx";
 import { useRecurso } from "../../dados/api.ts";
 import { LIMITACOES } from "../../dados/limitacoes.ts";
@@ -49,7 +50,11 @@ export function ResultadoDoModelo() {
         <Icone nome="voltar" tamanho={20} /> Trocar modelo
       </Link>
       {modelo?.estado === "erro" ? (
-        <p role="alert">{modelo.erro.status === 404 ? "Não há registros desse modelo nos últimos 24 meses." : "Não deu pra carregar agora."}</p>
+        modelo.erro.status === 404 ? (
+          <p role="alert">Não há registros desse modelo nos últimos 24 meses.</p>
+        ) : (
+          <ErroDeCarregamento {...modelo} mensagem="Não deu pra carregar agora." />
+        )
       ) : !dados ? (
         <p aria-busy="true">Carregando…</p>
       ) : (

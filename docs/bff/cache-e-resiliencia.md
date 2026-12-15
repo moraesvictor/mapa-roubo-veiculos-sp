@@ -58,14 +58,14 @@ Not configured in this repository. This is how a CDN in front of the BFF is expe
 
 | Failure | What the BFF does | What the user sees |
 |---|---|---|
-| Database file missing at start | Starts anyway, logs `data unavailable` (`missing`), keeps checking every `RECARREGAR_S` | Data routes: `503 {"erro":"dados indisponíveis"}`, `Retry-After: 60`, `no-store`. `/healthz` 503. ZIP code lookup still works |
+| Database file missing at start | Starts anyway, logs `data unavailable` (`missing`), keeps checking every `RECARREGAR_S` | Data routes: `503 {"erro":"dados indisponíveis"}`, `Retry-After: 60`, `no-store`. `/healthz` 503. ZIP code lookup still works. The web app says the data is loading, retries on its own up to 3 times (after 2, 4 and 8 s) and keeps a "Tentar de novo" button |
 | Database file appears or is replaced by the pipeline | Opens it, logs `data loaded` with the version, clears the query cache, new ETags | New data on the next request (or after the CDN/browser TTL) |
 | New file cannot be opened (corrupt, or written by hand without the atomic rename) | Logs `data unavailable` (`open failed`), keeps serving the previous version | Nothing changes |
 | Database file removed while running | Keeps the open connection and the current version | Nothing changes |
 | DuckDB query throws | The failed result is dropped from the cache, Hono returns 500 (`no-store`) | Error state in the web app; a CDN with `stale-if-error` may serve the last good answer |
 | ViaCEP slow | Request aborted after 3 s | `502 {"erro":"serviço de CEP indisponível"}` (existing message) |
 | ViaCEP down (5 consecutive failures) | Circuit opens for 30 s: no calls to ViaCEP, immediate 502 with `Retry-After`. After 30 s one probe request goes through; success closes the circuit, failure reopens it | Same 502 message, answered instantly instead of after a timeout. ZIP codes already in the in-memory cache keep working |
-| Too many requests from one client | Fixed window per minute: 600 for data routes, 30 for ZIP codes. The client key is an HMAC of the IP with a random per-process secret, kept only in memory for the current minute and never logged | `429 {"erro":"muitas requisições"}` with `Retry-After` |
+| Too many requests from one client | Fixed window per minute: 600 for data routes, 30 for ZIP codes. The client key is an HMAC of the IP with a random per-process secret, kept only in memory for the current minute and never logged | `429 {"erro":"muitas requisições"}` with `Retry-After`. The web app explains there were too many requests in a row and keeps "Tentar de novo" disabled with a visible countdown until `Retry-After` (60 s if missing) |
 | BFF down | – | CDN serves cached answers (`stale-if-error`) where it supports it; otherwise the web app's error state |
 
 ## Health checks

@@ -19,6 +19,8 @@
   inset: 0;
   display: grid;
   place-content: center;
+  justify-items: center;
+  padding: var(--espaco-4);
   gap: var(--espaco-3);
   text-align: center;
   background: var(--cor-mapa-terreno);
