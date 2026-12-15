@@ -1,6 +1,7 @@
 import { chipsAtivos, formatarMilhar, nomeDoModelo, pertoDe, RespostaArea, RespostaZonas, type Contagem } from "@mapa/core";
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
+import { Botao } from "../../componentes/Botao.tsx";
 import { useRecurso } from "../../dados/api.ts";
 import { comConsulta, useFiltros } from "../../dados/useFiltros.ts";
 import { Icone } from "../../icones/Icone.tsx";
@@ -49,9 +50,10 @@ export function Tabela() {
           </Link>
         </>
       ) : detalhe?.estado === "erro" ? (
-        <p role="alert">
-          Não deu pra carregar os números. <button onClick={detalhe.tentarDeNovo}>Tentar de novo</button>
-        </p>
+        <div className={estilos.erro} role="alert">
+          <p>Não deu pra carregar os números.</p>
+          <Botao onClick={detalhe.tentarDeNovo}>Tentar de novo</Botao>
+        </div>
       ) : (
         <table className={estilos.tabela} aria-busy={detalhe?.estado !== "pronto"}>
           <caption className="so-leitor-de-tela">Ocorrências registradas na área escolhida e nas áreas vizinhas</caption>

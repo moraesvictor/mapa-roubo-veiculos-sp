@@ -56,6 +56,24 @@
   color: var(--cor-marca-principal);
 }
 
+.aba:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  border-radius: var(--raio-cartao);
+  box-shadow: inset 0 0 0 3px var(--cor-foco), inset 0 0 0 5px var(--cor-superficie-padrao);
+}
+
+@media (hover: hover) {
+  .aba:hover {
+    color: var(--cor-texto-principal);
+    background: var(--cor-marca-suave);
+  }
+
+  .aba[aria-current="page"]:hover {
+    color: var(--cor-marca-principal);
+  }
+}
+
 .conteudo {
   padding-bottom: 72px;
 }
@@ -124,6 +142,10 @@
 
   .aba[aria-current="page"] {
     border-bottom-color: var(--cor-marca-principal);
+  }
+
+  .aba:hover:not([aria-current="page"]) {
+    border-bottom-color: var(--cor-borda-forte);
   }
 
   .conteudo {
