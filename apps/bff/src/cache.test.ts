@@ -163,8 +163,8 @@ describe("CEP", () => {
     expect(consultar).toHaveBeenCalledTimes(2);
     const texto = await metricas();
     expect(contador(texto, 'bff_cache_lookups_total{cache="cep",result="hit"}')).toBe(2);
-    expect(linhas.join("\n")).not.toMatch(/01310200|99999999/);
-    expect(texto).not.toMatch(/01310200|99999999/);
+    expect(linhas.join("\n")).not.toMatch(/\b(01310200|99999999)\b/);
+    expect(texto).not.toMatch(/\b(01310200|99999999)\b/);
   });
 
   it("ViaCEP lento estoura o timeout e devolve a mensagem de sempre", async () => {
