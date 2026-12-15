@@ -6,7 +6,15 @@ import { Moldura } from "./Moldura.tsx";
 const meta = {
   title: "Componentes/Moldura",
   component: Moldura,
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    docs: {
+      description: {
+        component:
+          "Abas: ativa (aria-current, cor + peso; no desktop também sublinhado), hover (fundo cor/marca/suave; no desktop, sublinhado cinza) e foco com anel duplo interno (2 px de branco + 3 px de cor/foco), pra não ser cortado na borda da tela.",
+      },
+    },
+  },
   render: () => (
     <Routes>
       <Route element={<Moldura />}>
@@ -32,5 +40,15 @@ export const PularParaOConteudo: Historia = {
   play: async ({ canvasElement }) => {
     await userEvent.tab();
     await expect(within(canvasElement).getByRole("link", { name: "Pular para o conteúdo" })).toHaveFocus();
+  },
+};
+
+export const FocoNaAba: Historia = {
+  parameters: { rota: "/lugar" },
+  play: async ({ canvasElement }) => {
+    await userEvent.tab();
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(within(canvasElement).getByRole("link", { name: "Lugar" })).toHaveFocus();
   },
 };

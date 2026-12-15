@@ -1,34 +1,14 @@
-import type { TipoVeiculo } from "@mapa/core";
+import { APELIDOS_DE_MARCA, type TipoVeiculo } from "@mapa/core";
 
 export const NAO_IDENTIFICADO = "NAO IDENTIFICADO";
 
 const PREFIXOS_DE_IMPORTADO = new Set(["I", "IMP", "H", "Y", "AVA", "JTA"]);
 
-const MARCAS: Record<string, string> = {
-  VW: "VOLKSWAGEN",
-  VOLKSWAGEM: "VOLKSWAGEN",
-  VOLKWAGEN: "VOLKSWAGEN",
-  GM: "CHEVROLET",
-  CHEV: "CHEVROLET",
-  HYUNDAY: "HYUNDAI",
-  HYUNDA: "HYUNDAI",
-  "M.BENZ": "MERCEDES-BENZ",
-  MERCEDES: "MERCEDES-BENZ",
-  MMC: "MITSUBISHI",
-  LR: "LAND ROVER",
-  "JTA-SUZUKI": "SUZUKI",
-  JTZ: "HAOJUE",
-  RE: "ROYAL ENFIELD",
-  CAOACHERY: "CAOA CHERY",
-  "HARLEY DAVIDSON": "HARLEY-DAVIDSON",
-  MOTTUS: "MOTTU",
-};
-
 const MARCAS_COLADAS = ["SUZUKI", "KAWASAKI", "TRIUMPH", "HONDA", "YAMAHA"];
 const PALAVRAS_DESCARTADAS = new Set(["NOVO", "NOVA", "NEW"]);
 const MODELOS_DE_DUAS_PALAVRAS: Record<string, string> = { "T CROSS": "T-CROSS", "ONIX PLUS": "ONIX PLUS", "KA SEDAN": "KA SEDAN", "UP!": "UP", "CR V": "CR-V", "HR V": "HR-V", "WR V": "WR-V" };
 
-const canonizarMarca = (marca: string) => MARCAS[marca] ?? marca;
+const canonizarMarca = (marca: string) => APELIDOS_DE_MARCA[marca] ?? marca;
 
 function separarMarca(texto: string): { marca: string; resto: string[] } {
   const [antes = "", depois = ""] = texto.split(/\/(.*)/s);

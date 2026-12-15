@@ -158,10 +158,18 @@ export async function abrirDados(arquivo: string) {
 
   async function modelos(veiculo: TipoVeiculo): Promise<RespostaModelos> {
     const linhas = await ler<{ familia: string; n: number }>(
-      `SELECT familia, count(*)::INTEGER AS n FROM ocorrencias WHERE veiculo = $1 AND data BETWEEN $2::DATE AND $3::DATE AND ${IDENTIFICADO} GROUP BY familia HAVING count(*) >= ${K_MINIMO} ORDER BY n DESC, familia`,
+      `SELECT familia, count(*)::INTEGER AS n FROM ocorrencias WHERE veiculo = $1 AND data BETWEEN $2::DATE AND $3::DATE AND ${IDENTIFICADO} GROUP BY familia ORDER BY n DESC, familia`,
       [veiculo, janela.desde, janela.atualizadoAte],
     );
-    return { ...janela, veiculo, modelos: linhas.map((l) => ({ familia: l.familia, nome: nomeDoModelo(l.familia), total: l.n })) };
+    return {
+      ...janela,
+      veiculo,
+      modelos: linhas.filter((l) => l.n >= K_MINIMO).map((l) => ({ familia: l.familia, nome: nomeDoModelo(l.familia), total: l.n })),
+      raros: linhas
+        .filter((l) => l.n < K_MINIMO)
+        .map((l) => ({ familia: l.familia, nome: nomeDoModelo(l.familia) }))
+        .sort((a, b) => a.familia.localeCompare(b.familia)),
+    };
   }
 
   async function ranking(veiculo: TipoVeiculo, tipos: readonly TipoOcorrencia[], limite: number): Promise<RespostaRanking> {

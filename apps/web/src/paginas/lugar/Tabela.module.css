@@ -75,3 +75,9 @@
   border: 1px solid var(--cor-borda-forte);
   border-radius: var(--raio-cartao);
 }
+
+.erro {
+  display: grid;
+  justify-items: start;
+  gap: var(--espaco-3);
+}

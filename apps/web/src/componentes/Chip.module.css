@@ -25,3 +25,28 @@
   background: var(--cor-marca-principal);
   border-color: var(--cor-marca-principal);
 }
+
+.chip:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--anel-de-foco);
+}
+
+@media (hover: hover) {
+  .chip:hover:not([aria-disabled="true"]) {
+    background: var(--cor-marca-suave);
+    border-color: var(--cor-marca-principal);
+  }
+
+  .chip[aria-pressed="true"]:hover:not([aria-disabled="true"]) {
+    background: var(--cor-marca-principal-hover);
+    border-color: var(--cor-marca-principal-hover);
+  }
+}
+
+.chip[aria-disabled="true"] {
+  color: var(--cor-texto-secundario);
+  background: var(--cor-superficie-fundo);
+  border-color: var(--cor-borda-padrao);
+  cursor: not-allowed;
+}
