@@ -14,7 +14,28 @@ const respostas: Record<string, unknown> = {
   "/busca/pa.json": [paulista, paulistania],
   "/api/v1/cep/01310200": { cep: "01310200", logradouro: "Avenida Paulista", bairro: "Bela Vista", emSaoPaulo: true },
   "/api/v1/cep/13010000": { cep: "13010000", logradouro: "Rua X", bairro: "Centro", emSaoPaulo: false },
-  "/api/v1/geometria": { type: "FeatureCollection", features: [] },
+  "/api/v1/geometria": {
+    type: "FeatureCollection",
+    features: [
+      {
+        type: "Feature",
+        id: "88a8100c6dfffff",
+        properties: { h3: "88a8100c6dfffff" },
+        geometry: {
+          type: "Polygon",
+          coordinates: [
+            [
+              [-46.655, -23.565],
+              [-46.645, -23.565],
+              [-46.645, -23.555],
+              [-46.655, -23.555],
+              [-46.655, -23.565],
+            ],
+          ],
+        },
+      },
+    ],
+  },
   "/api/v1/zonas?veiculo=moto": { ...janela, total: 10079, poucosRegistros: false, modelo: null, celulas: [] },
   "/api/v1/area/88a8100c6dfffff?veiculo=moto": {
     ...janela,
@@ -42,7 +63,17 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  Reflect.deleteProperty(navigator, "geolocation");
 });
+
+function simularLocalizacao(resposta: { lat: number; lon: number } | { erro: number }) {
+  const getCurrentPosition = vi.fn((sucesso: PositionCallback, falha?: PositionErrorCallback | null) => {
+    if ("erro" in resposta) falha?.({ code: resposta.erro, message: "", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError);
+    else sucesso({ coords: { latitude: resposta.lat, longitude: resposta.lon, accuracy: 20 }, timestamp: Date.now() } as GeolocationPosition);
+  });
+  Object.defineProperty(navigator, "geolocation", { value: { getCurrentPosition }, configurable: true });
+  return getCurrentPosition;
+}
 
 describe("Busca de endereço", () => {
   it("sugere ruas enquanto digita, com teclado, e leva ao mapa com a área e a rua", async () => {
@@ -75,5 +106,69 @@ describe("Busca de endereço", () => {
   it("explica que o endereço não sai do aparelho", () => {
     render(<App caminhoInicial="/lugar/busca" />);
     expect(screen.getByText(/o endereço não é enviado/)).toBeTruthy();
+  });
+});
+
+describe("Pedido de localização em contexto", () => {
+  const botao = () => screen.getByRole("button", { name: "Usar minha localização" });
+
+  it("explica antes e só pede ao navegador depois do clique", async () => {
+    const pedido = simularLocalizacao({ lat: -23.56, lon: -46.65 });
+    const { container } = render(<App caminhoInicial="/lugar/busca" />);
+    expect(screen.getByText(/Sua localização só é usada neste aparelho/)).toBeTruthy();
+    expect(botao().getAttribute("aria-describedby")).toBeTruthy();
+    expect(pedido).not.toHaveBeenCalled();
+    expect(await violacoesDeAcessibilidade(container)).toEqual([]);
+  });
+
+  it("não pede a localização ao abrir o mapa, nem com o parâmetro antigo na URL", async () => {
+    const pedido = simularLocalizacao({ lat: -23.56, lon: -46.65 });
+    render(<App caminhoInicial="/lugar?veiculo=moto&minhaLocalizacao=1" />);
+    expect(await screen.findByText(/10.079 ocorrências/)).toBeTruthy();
+    expect(pedido).not.toHaveBeenCalled();
+  });
+
+  it("permitido: seleciona a área perto de você sem pôr a coordenada na URL", async () => {
+    simularLocalizacao({ lat: -23.5601234, lon: -46.6501234 });
+    render(<App caminhoInicial="/lugar/busca?veiculo=moto" />);
+    await userEvent.click(botao());
+    expect(await screen.findByText("Esta área · cerca de 1 km")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /11/ })).toBeTruthy();
+    expect(vi.mocked(fetch)).toHaveBeenCalledWith("/api/v1/area/88a8100c6dfffff?veiculo=moto", expect.anything());
+    const pedidos = vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+    expect(pedidos.some((url) => url.includes("23.56") || url.includes("46.65"))).toBe(false);
+  });
+
+  it("negado: explica e leva o foco pro campo de endereço", async () => {
+    simularLocalizacao({ erro: 1 });
+    const { container } = render(<App caminhoInicial="/lugar/busca" />);
+    await userEvent.click(botao());
+    expect(await screen.findByText(/Sem acesso à sua localização/)).toBeTruthy();
+    const campo = screen.getByRole("combobox", { name: "Endereço, CEP ou região" });
+    expect(document.activeElement).toBe(campo);
+    expect(campo.getAttribute("aria-describedby")).toBeTruthy();
+    expect(await violacoesDeAcessibilidade(container)).toEqual([]);
+  });
+
+  it("indisponível: sem suporte no navegador ou com tempo esgotado, avisa e foca o campo", async () => {
+    render(<App caminhoInicial="/lugar/busca" />);
+    await userEvent.click(botao());
+    expect(await screen.findByText(/Não deu pra descobrir sua localização agora/)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
+    cleanup();
+
+    simularLocalizacao({ erro: 3 });
+    render(<App caminhoInicial="/lugar/busca" />);
+    await userEvent.click(botao());
+    expect(await screen.findByText(/Não deu pra descobrir sua localização agora/)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
+  });
+
+  it("fora da cidade: avisa que o mapa só cobre a capital", async () => {
+    simularLocalizacao({ lat: -22.9, lon: -47.06 });
+    render(<App caminhoInicial="/lugar/busca" />);
+    await userEvent.click(botao());
+    expect(await screen.findByText(/fora da cidade de São Paulo/)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
   });
 });

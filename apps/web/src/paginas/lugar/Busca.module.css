@@ -121,3 +121,43 @@
 .caixa input::-webkit-search-cancel-button {
   appearance: none;
 }
+
+.localizacao {
+  display: grid;
+  gap: var(--espaco-3);
+  justify-items: start;
+}
+
+.explicacao,
+.avisoDaLocalizacao {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--espaco-2);
+  font: var(--texto-corpo-padrao);
+}
+
+.explicacao {
+  color: var(--cor-texto-secundario);
+}
+
+.explicacao svg,
+.avisoDaLocalizacao svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.localizacao button[aria-disabled="true"] {
+  cursor: progress;
+}
+
+.mensagemDaLocalizacao {
+  font: var(--texto-corpo-padrao);
+  color: var(--cor-texto-principal);
+}
+
+.avisoDaLocalizacao {
+  padding: var(--espaco-3) var(--espaco-4);
+  background: var(--cor-superficie-nota);
+  border-left: 4px solid var(--cor-borda-forte);
+  border-radius: var(--raio-campo);
+}
