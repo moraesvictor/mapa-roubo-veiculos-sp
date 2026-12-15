@@ -10,7 +10,8 @@
     "test": "vitest run",
     "osm:baixar": "node src/baixar-osm.ts",
     "busca": "node src/indice-de-lugares.ts",
-    "baixar": "node src/baixar-ssp.ts"
+    "baixar": "node src/baixar-ssp.ts",
+    "diagnostico:ruas": "node src/diagnostico-ruas.ts"
   },
   "dependencies": {
     "@duckdb/node-api": "2.0.0-r.1",

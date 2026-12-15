@@ -41,7 +41,8 @@ pnpm dev
 | `pnpm --filter @mapa/pipeline baixar` | Downloads the last 3 years of SSP-SP spreadsheets from the official index into `data/raw/` (skips unchanged files by ETag) |
 | `pnpm --filter @mapa/pipeline osm:baixar` | Downloads SP streets and neighbourhoods from OpenStreetMap (Overpass) into `data/tmp/osm/` |
 | `pnpm --filter @mapa/pipeline busca` | Builds the street/neighbourhood search index (300 static shards, ODbL) into `data/tmp/pipeline/publico/busca/`, served by the web app |
-| `pnpm --filter @mapa/pipeline extrair` | Reads `data/raw/*.xlsx` and writes `data/tmp/pipeline/`: allow-listed records, metadata and `mapa.duckdb` (records, precomputed zones for the 837 filters, release info) |
+| `pnpm --filter @mapa/pipeline extrair` | Reads `data/raw/*.xlsx` and writes `data/tmp/pipeline/`: allow-listed records, metadata and `mapa.duckdb` (records, precomputed zones for the 837 filters, release info). When `data/tmp/osm/` exists, street names are adjusted to the OSM index ([match rate](docs/diagnosticos/casamento-ruas.md)) |
+| `pnpm --filter @mapa/pipeline diagnostico:ruas` | Measures how many SSP-SP street names match the OSM street index, by street type and probable cause, before and after the adjustment; writes `data/tmp/diagnosticos/casamento-ruas.json` (`MAPA_DADOS` points to another `data/` folder) |
 
 ## BFF observability
 

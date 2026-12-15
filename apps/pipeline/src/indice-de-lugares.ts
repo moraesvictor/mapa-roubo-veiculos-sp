@@ -1,20 +1,12 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm, writeFile } from "node:fs/promises";
 import { brotliCompressSync } from "node:zlib";
-import { construirLugares, fatiar, type ElementoOsm } from "./lugares.ts";
+import { construirLugares, fatiar, lerElementosOsm } from "./lugares.ts";
 
 const raiz = new URL("../../../", import.meta.url);
 const osm = new URL("data/tmp/osm/", raiz);
 const destino = new URL("data/tmp/pipeline/publico/busca/", raiz);
 
-const ler = async (nome: string) => {
-  try {
-    return (JSON.parse(await readFile(new URL(`${nome}.json`, osm), "utf8")) as { elements: ElementoOsm[] }).elements;
-  } catch {
-    throw new Error(`Falta ${osm.pathname}${nome}.json. Rode antes: pnpm --filter @mapa/pipeline osm:baixar`);
-  }
-};
-
-const lugares = construirLugares(await ler("ruas"), await ler("lugares"));
+const lugares = construirLugares(await lerElementosOsm(osm, "ruas"), await lerElementosOsm(osm, "lugares"));
 const fatias = fatiar(lugares);
 await rm(destino, { recursive: true, force: true });
 await mkdir(destino, { recursive: true });
