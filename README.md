@@ -25,6 +25,7 @@ pnpm dev
 - Web: http://localhost:5173
 - BFF: http://localhost:3001/health (needs `data/tmp/pipeline/mapa.duckdb`; run the pipeline first or set `DADOS`)
 - API docs (OpenAPI 3.1): http://localhost:3001/openapi.json
+- Metrics (Prometheus text format): http://localhost:3001/metrics
 
 ## Scripts
 
@@ -41,6 +42,13 @@ pnpm dev
 | `pnpm --filter @mapa/pipeline osm:baixar` | Downloads SP streets and neighbourhoods from OpenStreetMap (Overpass) into `data/tmp/osm/` |
 | `pnpm --filter @mapa/pipeline busca` | Builds the street/neighbourhood search index (300 static shards, ODbL) into `data/tmp/pipeline/publico/busca/`, served by the web app |
 | `pnpm --filter @mapa/pipeline extrair` | Reads `data/raw/*.xlsx` and writes `data/tmp/pipeline/`: allow-listed records, metadata and `mapa.duckdb` (records, precomputed zones for the 837 filters, release info) |
+
+## BFF observability
+
+- Logs: one JSON line per request on stdout with `time`, `level`, `msg`, `request_id`, `method`, `route` (the route pattern, e.g. `/v1/area/:h3`, never the URL), `status` and `duration_ms`. Query strings, street names, ZIP codes, IPs, user agents and error messages are never logged; unknown paths are logged as `unmatched`.
+- `X-Request-Id`: echoed from the client when it is 1–64 characters of `[A-Za-z0-9_-]`, otherwise a new UUID; always returned in the response.
+- Metrics: `http_requests_total{method,route,status}` and `http_request_duration_seconds{method,route}` histogram at `/metrics` (requests to `/metrics` are not counted).
+- Integration tests build a small synthetic `mapa.duckdb` with the pipeline loader (`apps/bff/src/teste/fixture.ts`), so CI never needs SSP-SP data.
 
 ## Data and privacy
 
