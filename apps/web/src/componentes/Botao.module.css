@@ -10,6 +10,12 @@
   cursor: pointer;
 }
 
+.botao:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--anel-de-foco);
+}
+
 .secundario {
   color: var(--cor-texto-principal);
   background: var(--cor-superficie-padrao);
@@ -20,4 +26,22 @@
   color: var(--cor-texto-invertido);
   background: var(--cor-marca-principal);
   border: 1px solid var(--cor-marca-principal);
+}
+
+@media (hover: hover) {
+  .secundario:hover:not([aria-disabled="true"]) {
+    background: var(--cor-marca-suave);
+  }
+
+  .principal:hover:not([aria-disabled="true"]) {
+    background: var(--cor-marca-principal-hover);
+    border-color: var(--cor-marca-principal-hover);
+  }
+}
+
+.botao[aria-disabled="true"] {
+  color: var(--cor-texto-secundario);
+  background: var(--cor-superficie-fundo);
+  border-color: var(--cor-borda-padrao);
+  cursor: not-allowed;
 }

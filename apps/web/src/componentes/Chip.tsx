@@ -5,11 +5,18 @@ interface Props {
   rotulo: string;
   selecionado: boolean;
   aoAlternar: () => void;
+  desabilitado?: boolean;
 }
 
-export function Chip({ rotulo, selecionado, aoAlternar }: Props) {
+export function Chip({ rotulo, selecionado, aoAlternar, desabilitado = false }: Props) {
   return (
-    <button type="button" className={estilos.chip} aria-pressed={selecionado} onClick={aoAlternar}>
+    <button
+      type="button"
+      className={estilos.chip}
+      aria-pressed={selecionado}
+      aria-disabled={desabilitado || undefined}
+      onClick={desabilitado ? undefined : aoAlternar}
+    >
       {selecionado && <Icone nome="check" tamanho={18} />}
       {rotulo}
     </button>
