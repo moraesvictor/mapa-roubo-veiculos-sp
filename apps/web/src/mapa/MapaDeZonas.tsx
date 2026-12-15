@@ -1,5 +1,5 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import { CORES, ESCALA_DO_MAPA, niveisDaEscala, type RespostaGeometria, type RespostaZonas } from "@mapa/core";
+import { CORES, ESCALA_DO_MAPA, niveisDaEscala, OPACIDADE_DAS_ZONAS, type RespostaGeometria, type RespostaZonas } from "@mapa/core";
 import { AttributionControl, Map as MapaLibre, setWorkerUrl, type ExpressionSpecification, type LngLatBoundsLike } from "maplibre-gl";
 import urlDoWorker from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -8,6 +8,18 @@ import { PedidoDeLocalizacao } from "./PedidoDeLocalizacao.tsx";
 import { centroGeografico, centrosEmKm, descreverArea, emKm, maisPerto, proximaArea, type Seta } from "./vizinhanca.ts";
 
 setWorkerUrl(urlDoWorker);
+
+const MEDIDA_MAPA_PRONTO = "mapa-pronto";
+let mapaProntoMedido = false;
+
+function medirMapaPronto(mapa: MapaLibre) {
+  if (mapaProntoMedido) return;
+  mapaProntoMedido = true;
+  mapa.once("idle", () => {
+    performance.mark(MEDIDA_MAPA_PRONTO);
+    performance.measure(MEDIDA_MAPA_PRONTO, { start: 0, end: MEDIDA_MAPA_PRONTO });
+  });
+}
 
 const ESTILO_BASE = "https://tiles.openfreemap.org/styles/positron";
 function limitesDe(geometria: RespostaGeometria): LngLatBoundsLike {
@@ -94,7 +106,7 @@ export default function MapaDeZonas({ geometria, zonas, selecionada, referencia 
           id: "areas",
           type: "fill",
           source: "zonas",
-          paint: { "fill-color": corPorNivel, "fill-opacity": ["case", ["boolean", ["feature-state", "visivel"], false], 0.6, 0] },
+          paint: { "fill-color": corPorNivel, "fill-opacity": ["case", ["boolean", ["feature-state", "visivel"], false], OPACIDADE_DAS_ZONAS, 0] },
         },
         primeiroRotulo,
       );
@@ -111,6 +123,12 @@ export default function MapaDeZonas({ geometria, zonas, selecionada, referencia 
         },
         primeiroRotulo,
       );
+      mapa.addLayer({
+        id: "selecao-halo",
+        type: "line",
+        source: "zonas",
+        paint: { "line-color": CORES["superficie-padrao"], "line-width": 8, "line-opacity": comEstado("selecionada") },
+      });
       mapa.addLayer({
         id: "selecao",
         type: "line",
@@ -151,6 +169,7 @@ export default function MapaDeZonas({ geometria, zonas, selecionada, referencia 
     const nivel = niveisDaEscala(zonas.celulas.map(([, n]) => n));
     for (const [h3, n, zona] of zonas.celulas) mapa.setFeatureState({ source: "zonas", id: h3 }, { visivel: true, nivel: nivel(n), zona });
     anteriores.current = zonas.celulas.map(([h3]) => h3);
+    medirMapaPronto(mapa);
   }, [pronto, zonas]);
 
   useEffect(() => {

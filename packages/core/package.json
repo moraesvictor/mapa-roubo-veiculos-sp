@@ -8,10 +8,12 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.scripts.json --noEmit",
+    "test": "vitest run",
+    "contraste": "node scripts/contraste.ts"
   },
   "devDependencies": {
+    "@types/node": "^26.6.6",
     "typescript": "~6.0.3",
     "vitest": "^5.1.1"
   },

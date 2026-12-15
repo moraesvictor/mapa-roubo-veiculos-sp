@@ -9,7 +9,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
-    files: ["apps/bff/**/*.ts", "packages/**/*.ts", "spikes/**/*.ts", "*.js"],
+    files: ["apps/bff/**/*.ts", "packages/**/*.ts", "scripts/**/*.ts", "spikes/**/*.ts", "*.js"],
     languageOptions: { globals: globals.node },
   },
   {

@@ -46,6 +46,8 @@ Cada decisão foi testada num spike antes de ser adotada. Os spikes, com código
 | **Pipeline mensal em lote** | A SSP-SP atualiza o dado todo mês, então lote resolve: baixar, extrair, pré-calcular as zonas das 837 combinações de filtro e publicar uma nova versão do DuckDB. O BFF só lê. O pipeline é Node + TypeScript lendo o XLSX em streaming (`yauzl` + `saxes`): o mais rápido dos três leitores testados (6,6 s para um ano de dados, contra 11,6 s do `exceljs` e 16,6 s do Python). ([spike](spikes/pipeline-runtime/README.md)) |
 | **Geocodificação local + ViaCEP** | A busca de rua e bairro roda no navegador, sobre um índice estático feito com o OpenStreetMap, então o endereço digitado não sai do aparelho. Para CEP, o BFF pergunta ao ViaCEP o nome da rua e não registra nem guarda o CEP. Os geocodificadores públicos proíbem autocompletar ou mandam o endereço para terceiros. ([spike](spikes/geocoding/README.md)) |
 | **Privacidade por lista de permissão** | O pipeline guarda só uma lista fechada de campos e descarta placa, número da casa, CEP, número do boletim e coordenada exata antes de gravar qualquer coisa. As planilhas brutas nunca vão para o git. |
+| **Cache HTTP com ETag forte** | O dado só muda quando o pipeline mensal roda, então toda resposta é função pura da versão do dado, da rota e da consulta normalizada. ETag forte, `304` antes de qualquer consulta ao DuckDB, `s-maxage` e `stale-if-error` deixam uma CDN segurar o tráfego e sobreviver a uma queda do BFF. ([detalhes](docs/bff/cache-e-resiliencia.md)) |
+| **Contraste e daltonismo testados na CI** | Todo par de cores é checado contra o contraste da WCAG 2.2, e a escala do mapa é simulada com protanopia, deuteranopia, tritanopia e acromatopsia (cada degrau a pelo menos ΔE00 5 do vizinho). As checagens rodam no `pnpm test` e quebram o build. ([relatório](docs/acessibilidade/cores.md)) |
 | **Só MapLibre GL** | Hexágonos como camada GeoJSON de preenchimento. O deck.gl trazia 69% mais JavaScript e caía para 2,6 FPS com GPU por software (aproximação de celular fraco), contra 13,7 do MapLibre sozinho. ([spike](spikes/map-library/README.md)) |
 
 ### Acessibilidade é requisito, não acabamento
@@ -54,6 +56,8 @@ Cada decisão foi testada num spike antes de ser adotada. Os spikes, com código
 - **Navegação por teclado no mapa**: as setas movem um cursor entre as áreas com dado, Enter seleciona, Esc volta para o resumo. Detalhes abaixo.
 - **axe em cada história do Storybook**: um teste renderiza todas as histórias do catálogo de componentes e falha com qualquer violação do axe; os testes de página também rodam o axe.
 - O ESLint roda o `jsx-a11y` no modo estrito.
+- Contraste e segurança para daltônicos da paleta são checados em toda rodada de testes ([relatório](docs/acessibilidade/cores.md)).
+- Nota de acessibilidade do Lighthouse: 100 em todas as páginas ([medição de base](docs/performance/README.md)).
 
 ![Catálogo de componentes com o painel de acessibilidade](docs/img/storybook-a11y.png)
 
@@ -120,7 +124,7 @@ pnpm dev
 ```
 
 - Front: http://localhost:5173
-- Saúde do BFF: http://localhost:3001/health (use `DADOS` para apontar outro `mapa.duckdb`)
+- Prontidão do BFF: http://localhost:3001/healthz (fica pronto quando `data/tmp/pipeline/mapa.duckdb` abre; use `DADOS` para apontar outro arquivo. Até lá as rotas de dados respondem 503 e o arquivo é conferido a cada minuto)
 - Documentação da API (OpenAPI 3.1): http://localhost:3001/openapi.json
 - Métricas (formato texto do Prometheus): http://localhost:3001/metrics
 
@@ -133,6 +137,8 @@ pnpm dev
 | `pnpm typecheck` | Checa os tipos de todos os pacotes |
 | `pnpm test` | Roda os testes de todos os pacotes, incluindo o axe no front e em cada história do catálogo |
 | `pnpm build` | Faz o build de todos os pacotes |
+| `pnpm --filter @mapa/core contraste` | Checa o contraste WCAG 2.2 de todo par de cores em uso e a escala do mapa com protanopia, deuteranopia, tritanopia e acromatopsia; grava [docs/acessibilidade/cores.md](docs/acessibilidade/cores.md) e sai com 1 em qualquer falha (as mesmas checagens rodam no `pnpm test`) |
+| `pnpm medir` | Faz o build, serve o build de produção com o BFF real nas portas 4280/3280, roda o Lighthouse mobile 5× por página e a medição de mapa pronto, e grava [`docs/performance/`](docs/performance/README.md) (precisa do Chrome e de `data/tmp/pipeline/mapa.duckdb`) |
 | `pnpm --filter @mapa/web catalogo` | Catálogo de componentes (Storybook) em http://localhost:6006, com o painel do axe em cada história |
 | `pnpm --filter @mapa/web catalogo:build` | Gera o catálogo estático em `apps/web/storybook-static/` |
 | `pnpm --filter @mapa/pipeline baixar` | Baixa as planilhas da SSP-SP dos últimos 3 anos do índice oficial para `data/raw/` (pula arquivo sem mudança pelo ETag) |
@@ -140,12 +146,14 @@ pnpm dev
 | `pnpm --filter @mapa/pipeline busca` | Gera o índice de busca de ruas e bairros (arquivos estáticos, ODbL) em `data/tmp/pipeline/publico/busca/`, servido pelo front |
 | `pnpm --filter @mapa/pipeline extrair` | Lê `data/raw/*.xlsx` e grava registros da lista de permissão, metadados e `mapa.duckdb` (registros, zonas pré-calculadas dos 837 filtros, dados da versão) em `data/tmp/pipeline/`. Quando existe `data/tmp/osm/`, os nomes de rua são ajustados ao índice do OSM |
 | `pnpm --filter @mapa/pipeline diagnostico:ruas` | Mede quantos nomes de rua da SSP-SP casam com o índice de ruas do OSM ([relatório](docs/diagnosticos/casamento-ruas.md)); `MAPA_DADOS` aponta outra pasta `data/` |
+| `pnpm --filter @mapa/pipeline diagnostico:modelos` | Lista famílias de modelo raras (menos de 5 registros) a distância de edição 1–2 de uma família frequente (50 ou mais) da mesma marca, com os textos originais da SSP-SP, para revisar a lista de erros de digitação; não grava nada |
 
 ## Testes e qualidade
 
 - **Vitest** em todos os pacotes: regras do domínio e contrato zod em `packages/core`, extração, famílias de modelo e zonas no pipeline, componentes e páginas no front.
 - **Testes de integração do BFF** montam um `mapa.duckdb` sintético pequeno com o carregador real do pipeline (`apps/bff/src/teste/fixture.ts`), então a CI nunca precisa do dado da SSP-SP.
 - **Acessibilidade**: axe em cada história do Storybook e nos testes de página; `jsx-a11y` estrito no lint.
+- **Performance**: `pnpm medir` roda o Lighthouse (mobile, 4G lento, CPU 4×) 5 vezes por página contra o build de produção. Medição de base: performance 98–99 em todas as páginas menos a do mapa, `/lugar` (69, segurada pelo trabalho na thread principal enquanto o mapa carrega), acessibilidade 100 em todas ([relatório](docs/performance/README.md)).
 - **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda lint, typecheck, testes, build e o build do catálogo em todo pull request.
 - **Qualidade do dado**: a taxa de casamento dos nomes de rua com o OpenStreetMap é medida e publicada ([relatório](docs/diagnosticos/casamento-ruas.md)); dado errado pode ser reportado por um [modelo de issue](.github/ISSUE_TEMPLATE/problema-no-dado.yml) que não pede dado pessoal.
 
@@ -166,7 +174,8 @@ O cursor é um contorno escuro tracejado com halo branco (não só cor), o mapa 
 
 - Uma linha de log JSON por requisição com `request_id`, método, padrão da rota (nunca a URL), status e duração. Query string, nome de rua, CEP, IP e user agent nunca vão para o log.
 - `X-Request-Id` é devolvido quando válido; senão um novo é gerado, e sempre volta na resposta.
-- `http_requests_total` e `http_request_duration_seconds` em `/metrics`.
+- `http_requests_total{method,route,status}`, `http_request_duration_seconds{method,route}`, `http_not_modified_total{route}` e `bff_cache_lookups_total{cache,result}` em `/metrics`.
+- Cache, comportamento com CDN, health checks e modos de falha: [docs/bff/cache-e-resiliencia.md](docs/bff/cache-e-resiliencia.md).
 
 ## Estrutura de pastas
 
@@ -176,8 +185,9 @@ O cursor é um contorno escuro tracejado com halo branco (não só cor), o mapa 
 | `apps/bff` | Backend for frontend: Hono + DuckDB, API tipada usada só pelo front |
 | `apps/pipeline` | Lote mensal: baixa e lê as planilhas da SSP-SP, grava os registros da lista de permissão, as zonas e a versão do DuckDB |
 | `packages/core` | Tipos e regras do domínio compartilhados (k = 5, resolução H3), filtros, contrato zod e tokens de design |
+| `scripts/medir` | Medição de performance reproduzível (Lighthouse + tempo até o mapa ficar pronto) |
 | `spikes/` | Experimentos com prazo fechado por trás de cada decisão técnica, com código e resultados |
-| `docs/` | Diagnósticos e relatórios ([casamento de ruas](docs/diagnosticos/casamento-ruas.md)) |
+| `docs/` | Diagnósticos e relatórios: [casamento de ruas](docs/diagnosticos/casamento-ruas.md), [cache e resiliência do BFF](docs/bff/cache-e-resiliencia.md), [performance](docs/performance/README.md), [acessibilidade das cores](docs/acessibilidade/cores.md) |
 | `data/` | Dado local, ignorado pelo git (`raw/` planilhas, `tmp/` saída do pipeline) |
 
 ## Limitações do dado
@@ -194,7 +204,6 @@ O cursor é um contorno escuro tracejado com halo branco (não só cor), o mapa 
 - Hospedar o front e o BFF, com uma cópia estática das respostas do mapa para quando o BFF cair ([spike](spikes/hosting/README.md)).
 - Rodar o pipeline todo mês de forma agendada, em vez de manual.
 - Continuar melhorando o agrupamento de famílias de modelo e o casamento de ruas, medidos pelos diagnósticos.
-- Colocar as capturas de tela neste README.
 
 ## Fonte do dado e licenças
 

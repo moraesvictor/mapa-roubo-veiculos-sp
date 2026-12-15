@@ -46,6 +46,8 @@ Each decision was tested in a spike before it was adopted. The spikes, with code
 | **Monthly batch pipeline** | SSP-SP updates the data monthly, so a batch fits: download, extract, precompute the zones for all 837 filter combinations, and publish a new DuckDB release. The BFF only reads. The pipeline is Node + TypeScript, streaming the XLSX (`yauzl` + `saxes`): the fastest of the three readers tested (6.6 s for a year of data, against 11.6 s for `exceljs` and 16.6 s for Python). ([spike](spikes/pipeline-runtime/README.md)) |
 | **Local geocoding + ViaCEP** | Street and neighbourhood search runs in the browser over a static index built from OpenStreetMap, so the typed address never leaves the device. For a ZIP code (CEP), the BFF asks ViaCEP for the street name and neither logs nor stores the CEP. Public geocoders forbid autocomplete or send the address to a third party. ([spike](spikes/geocoding/README.md)) |
 | **Privacy by allow-list** | The pipeline keeps only an allow-list of fields and drops plates, street numbers, ZIP codes, police report numbers and exact coordinates before writing anything. Raw spreadsheets are never committed. |
+| **HTTP cache with strong ETags** | Data only changes when the monthly pipeline runs, so every response is a pure function of data version, route and normalised query. Strong ETags, `304` before any DuckDB query, `s-maxage` and `stale-if-error` let a CDN absorb traffic and survive a BFF outage. ([details](docs/bff/cache-e-resiliencia.md)) |
+| **Contrast and colour blindness tested in CI** | Every colour pair is checked against WCAG 2.2 contrast, and the map scale is simulated under protanopia, deuteranopia, tritanopia and achromatopsia (each step at least ΔE00 5 apart). The checks run in `pnpm test` and fail the build. ([report](docs/acessibilidade/cores.md)) |
 | **MapLibre GL only** | Hexagons as a GeoJSON fill layer. deck.gl added 69% more JavaScript and dropped to 2.6 FPS on a software GPU (a proxy for weak phones), against 13.7 for MapLibre alone. ([spike](spikes/map-library/README.md)) |
 
 ### Accessibility is a requirement, not a polish step
@@ -54,6 +56,8 @@ Each decision was tested in a spike before it was adopted. The spikes, with code
 - **Keyboard navigation on the map**: arrows move a cursor between areas with data, Enter selects, Esc returns to the summary. Details below.
 - **axe on every Storybook story**: a test renders every story of the component catalog and fails on any axe violation; page tests run axe too.
 - ESLint runs `jsx-a11y` in strict mode.
+- Colour contrast and colour-blind safety of the palette are checked on every test run ([report](docs/acessibilidade/cores.md)).
+- Lighthouse accessibility score: 100 on every page ([performance baseline](docs/performance/README.md)).
 
 ![Component catalog with the accessibility panel](docs/img/storybook-a11y.png)
 
@@ -120,7 +124,7 @@ pnpm dev
 ```
 
 - Web: http://localhost:5173
-- BFF health: http://localhost:3001/health (set `DADOS` to use another `mapa.duckdb`)
+- BFF readiness: http://localhost:3001/healthz (ready once `data/tmp/pipeline/mapa.duckdb` is open; set `DADOS` to use another file. Until then data routes answer 503 and the file is checked again every minute)
 - API docs (OpenAPI 3.1): http://localhost:3001/openapi.json
 - Metrics (Prometheus text format): http://localhost:3001/metrics
 
@@ -133,6 +137,8 @@ pnpm dev
 | `pnpm typecheck` | Type-checks every package |
 | `pnpm test` | Runs every package's tests, including axe checks on the web app and on every catalog story |
 | `pnpm build` | Builds every package |
+| `pnpm --filter @mapa/core contraste` | Checks WCAG 2.2 contrast of every colour pair in use and the map scale under protanopia, deuteranopia, tritanopia and achromatopsia; writes [docs/acessibilidade/cores.md](docs/acessibilidade/cores.md) and exits 1 on any failure (the same checks run in `pnpm test`) |
+| `pnpm medir` | Builds, serves the production build with the real BFF on ports 4280/3280, runs Lighthouse mobile 5× per page plus the map-ready timing, and writes [`docs/performance/`](docs/performance/README.md) (needs Chrome and `data/tmp/pipeline/mapa.duckdb`) |
 | `pnpm --filter @mapa/web catalogo` | Component catalog (Storybook) at http://localhost:6006, with the axe panel on every story |
 | `pnpm --filter @mapa/web catalogo:build` | Builds the static catalog into `apps/web/storybook-static/` |
 | `pnpm --filter @mapa/pipeline baixar` | Downloads the last 3 years of SSP-SP spreadsheets from the official index into `data/raw/` (skips unchanged files by ETag) |
@@ -140,12 +146,14 @@ pnpm dev
 | `pnpm --filter @mapa/pipeline busca` | Builds the street/neighbourhood search index (static shards, ODbL) into `data/tmp/pipeline/publico/busca/`, served by the web app |
 | `pnpm --filter @mapa/pipeline extrair` | Reads `data/raw/*.xlsx` and writes allow-listed records, metadata and `mapa.duckdb` (records, precomputed zones for the 837 filters, release info) into `data/tmp/pipeline/`. When `data/tmp/osm/` exists, street names are adjusted to the OSM index |
 | `pnpm --filter @mapa/pipeline diagnostico:ruas` | Measures how many SSP-SP street names match the OSM street index ([report](docs/diagnosticos/casamento-ruas.md)); `MAPA_DADOS` points to another `data/` folder |
+| `pnpm --filter @mapa/pipeline diagnostico:modelos` | Lists rare model families (fewer than 5 records) within edit distance 1–2 of a frequent family (50 or more) of the same brand, with the original SSP-SP texts, for manual review of the typo list; writes nothing |
 
 ## Tests and quality
 
 - **Vitest** in every package: domain rules and the zod contract in `packages/core`, extraction, model families and zones in the pipeline, components and pages in the web app.
 - **BFF integration tests** build a small synthetic `mapa.duckdb` with the real pipeline loader (`apps/bff/src/teste/fixture.ts`), so CI never needs SSP-SP data.
 - **Accessibility**: axe runs on every Storybook story and on the page tests; `jsx-a11y` strict in lint.
+- **Performance**: `pnpm medir` runs Lighthouse (mobile, slow 4G, 4× CPU) 5 times per page against the production build. Baseline: performance 98–99 on every page except the map page `/lugar` (69, held back by main-thread work while the map loads), accessibility 100 everywhere ([report](docs/performance/README.md)).
 - **CI** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, typecheck, tests, build and the catalog build on every pull request.
 - **Data quality**: the street-name match rate against OpenStreetMap is measured and published ([report](docs/diagnosticos/casamento-ruas.md)); wrong data can be reported through an [issue template](.github/ISSUE_TEMPLATE/problema-no-dado.yml) that asks for no personal data.
 
@@ -166,7 +174,8 @@ The cursor is a dashed dark outline with a white halo (not colour alone), the ma
 
 - One JSON log line per request with `request_id`, method, route pattern (never the URL), status and duration. Query strings, street names, ZIP codes, IPs and user agents are never logged.
 - `X-Request-Id` is echoed when valid, otherwise generated, and always returned.
-- `http_requests_total` and `http_request_duration_seconds` at `/metrics`.
+- `http_requests_total{method,route,status}`, `http_request_duration_seconds{method,route}`, `http_not_modified_total{route}` and `bff_cache_lookups_total{cache,result}` at `/metrics`.
+- Cache, CDN behaviour, health checks and failure modes: [docs/bff/cache-e-resiliencia.md](docs/bff/cache-e-resiliencia.md).
 
 ## Project structure
 
@@ -176,8 +185,9 @@ The cursor is a dashed dark outline with a white halo (not colour alone), the ma
 | `apps/bff` | Backend for frontend: Hono + DuckDB, typed API consumed only by the web app |
 | `apps/pipeline` | Monthly batch: downloads and reads the SSP-SP spreadsheets, writes allow-listed records, zones and the DuckDB release |
 | `packages/core` | Shared domain types, rules (k = 5, H3 resolution), filters, zod contract and design tokens |
+| `scripts/medir` | Reproducible performance measurement (Lighthouse + map-ready timing) |
 | `spikes/` | Time-boxed experiments behind each technical decision, with code and results |
-| `docs/` | Diagnostics and reports ([street match rate](docs/diagnosticos/casamento-ruas.md)) |
+| `docs/` | Diagnostics and reports: [street match rate](docs/diagnosticos/casamento-ruas.md), [BFF cache and resilience](docs/bff/cache-e-resiliencia.md), [performance](docs/performance/README.md), [colour accessibility](docs/acessibilidade/cores.md) |
 | `data/` | Local data, git-ignored (`raw/` spreadsheets, `tmp/` pipeline output) |
 
 ## Data limitations
@@ -194,7 +204,6 @@ The cursor is a dashed dark outline with a white halo (not colour alone), the ma
 - Host the web app and the BFF, with a static copy of the map responses as a fallback when the BFF is down ([spike](spikes/hosting/README.md)).
 - Run the pipeline on a monthly schedule instead of by hand.
 - Keep improving model family grouping and street matching, measured by the diagnostics.
-- Add the screenshots to this README.
 
 ## Data source and license notes
 

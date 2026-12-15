@@ -3,7 +3,6 @@
   --sombra-flutuante: 0 4px 16px rgb(0 0 0 / 0.12);
   --largura-desktop: 1024px;
   --anel-de-foco: 0 0 0 2px var(--cor-superficie-padrao), 0 0 0 5px var(--cor-foco);
-  --cor-marca-principal-hover: color-mix(in srgb, var(--cor-marca-principal) 85%, var(--cor-texto-principal));
   color-scheme: light;
 }
 
