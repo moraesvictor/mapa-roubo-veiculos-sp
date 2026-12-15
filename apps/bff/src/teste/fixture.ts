@@ -74,6 +74,7 @@ export async function montarBase(): Promise<{ base: Dados; descartar: () => Prom
       lotes: { grupos: 1, registros: 40 },
       foraDoMapa: 40,
       familias: { distintas: 1, modeloNaoIdentificado: 0 },
+      ruasAjustadasAoOsm: 0,
     },
   });
   const base = await abrirDados(arquivo);
