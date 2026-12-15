@@ -9,6 +9,18 @@ import { centroGeografico, centrosEmKm, descreverArea, emKm, maisPerto, proximaA
 
 setWorkerUrl(urlDoWorker);
 
+const MEDIDA_MAPA_PRONTO = "mapa-pronto";
+let mapaProntoMedido = false;
+
+function medirMapaPronto(mapa: MapaLibre) {
+  if (mapaProntoMedido) return;
+  mapaProntoMedido = true;
+  mapa.once("idle", () => {
+    performance.mark(MEDIDA_MAPA_PRONTO);
+    performance.measure(MEDIDA_MAPA_PRONTO, { start: 0, end: MEDIDA_MAPA_PRONTO });
+  });
+}
+
 const ESTILO_BASE = "https://tiles.openfreemap.org/styles/positron";
 function limitesDe(geometria: RespostaGeometria): LngLatBoundsLike {
   let [oeste, sul, leste, norte] = [180, 90, -180, -90];
@@ -157,6 +169,7 @@ export default function MapaDeZonas({ geometria, zonas, selecionada, referencia 
     const nivel = niveisDaEscala(zonas.celulas.map(([, n]) => n));
     for (const [h3, n, zona] of zonas.celulas) mapa.setFeatureState({ source: "zonas", id: h3 }, { visivel: true, nivel: nivel(n), zona });
     anteriores.current = zonas.celulas.map(([h3]) => h3);
+    medirMapaPronto(mapa);
   }, [pronto, zonas]);
 
   useEffect(() => {

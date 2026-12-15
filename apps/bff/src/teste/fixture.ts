@@ -55,14 +55,14 @@ export const cepFalso: ConsultarCep = async (cep) => {
   throw new Error("fora do ar");
 };
 
-export async function montarBase(): Promise<{ base: Dados; descartar: () => Promise<void> }> {
+export async function montarBase({ processadoEm = "2026-11-23T12:00:00Z" }: { processadoEm?: string } = {}): Promise<{ base: Dados; arquivo: string; descartar: () => Promise<void> }> {
   const pasta = await mkdtemp(join(tmpdir(), "bff-"));
   const arquivo = join(pasta, "mapa.duckdb");
   const janela = janelaDe12Meses(dados);
   await carregar(arquivo, pasta, dados, calcularZonas(dados, janela), {
     fonte: "teste",
     janela,
-    processadoEm: "2026-11-23T12:00:00Z",
+    processadoEm,
     versaoDoPipeline: "0.0.0",
     extracao: {
       arquivos: [],
@@ -80,6 +80,7 @@ export async function montarBase(): Promise<{ base: Dados; descartar: () => Prom
   const base = await abrirDados(arquivo);
   return {
     base,
+    arquivo,
     descartar: async () => {
       base.fechar();
       await rm(pasta, { recursive: true, force: true });

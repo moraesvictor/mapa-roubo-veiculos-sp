@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DuckDBInstance } from "@duckdb/node-api";
@@ -97,6 +97,38 @@ describe("carga no DuckDB", () => {
     } finally {
       conexao.closeSync();
       instancia.closeSync();
+      await rm(pasta, { recursive: true, force: true });
+    }
+  });
+
+  it("troca a base de forma atômica: leitor aberto segue lendo a antiga, falha não estraga a atual e nada temporário sobra", async () => {
+    const pasta = await mkdtemp(join(tmpdir(), "pipeline-"));
+    const destino = join(pasta, "mapa.duckdb");
+    const dados = cenario();
+    const janela = janelaDe12Meses(dados);
+    const zonas = calcularZonas(dados, janela);
+    const release = (processadoEm: string) => ({ fonte: "teste", janela, processadoEm, versaoDoPipeline: "0.0.0", extracao: { ocorrencias: dados.length } as unknown as Metadados });
+    const processadoEm = async (conexao: Awaited<ReturnType<DuckDBInstance["connect"]>>) =>
+      (await conexao.runAndReadAll("SELECT strftime(processado_em AT TIME ZONE 'UTC', '%Y-%m') AS mes FROM release")).getRowObjectsJson();
+    const abrir = async () => (await DuckDBInstance.create(destino, { access_mode: "READ_ONLY" })).connect();
+    try {
+      await carregar(destino, pasta, dados, zonas, release("2026-11-23T12:00:00Z"));
+      const inodeAntigo = (await stat(destino)).ino;
+      const leitor = await abrir();
+      await carregar(destino, pasta, dados, zonas, release("2026-12-23T12:00:00Z"));
+      expect((await stat(destino)).ino).not.toBe(inodeAntigo);
+      expect(await processadoEm(leitor)).toEqual([{ mes: "2026-11" }]);
+      leitor.closeSync();
+      const novo = await abrir();
+      expect(await processadoEm(novo)).toEqual([{ mes: "2026-12" }]);
+      novo.closeSync();
+
+      await expect(carregar(destino, pasta, dados, zonas, release("não é data"))).rejects.toThrow();
+      const depoisDaFalha = await abrir();
+      expect(await processadoEm(depoisDaFalha)).toEqual([{ mes: "2026-12" }]);
+      depoisDaFalha.closeSync();
+      expect(await readdir(pasta)).toEqual(["mapa.duckdb"]);
+    } finally {
       await rm(pasta, { recursive: true, force: true });
     }
   });
