@@ -23,6 +23,7 @@ import type { Context } from "hono";
 import { compress } from "hono/compress";
 import { getResolution, isValidCell } from "h3-js";
 import type { Dados } from "./dados.ts";
+import { criarObservabilidade, type Observabilidade } from "./observabilidade.ts";
 
 export const CACHE_CURTO = "public, max-age=3600, stale-while-revalidate=86400";
 export const CACHE_LONGO = "public, max-age=86400, stale-while-revalidate=604800";
@@ -109,7 +110,7 @@ export const consultarViaCep: ConsultarCep = async (cep) => {
   return (await res.json()) as Awaited<ReturnType<ConsultarCep>>;
 };
 
-export function criarApp(dados: Dados, consultarCep: ConsultarCep = consultarViaCep) {
+export function criarApp(dados: Dados, consultarCep: ConsultarCep = consultarViaCep, observabilidade: Observabilidade = criarObservabilidade()) {
   const app = new OpenAPIHono({
     defaultHook: (resultado, c) => {
       if (!resultado.success) return c.json({ erro: "parâmetro inválido", campos: resultado.error.issues.map((i) => i.path.join(".")) }, 400);
@@ -123,8 +124,10 @@ export function criarApp(dados: Dados, consultarCep: ConsultarCep = consultarVia
     return c.req.header("if-none-match") === etag;
   };
 
+  app.use(observabilidade.middleware);
   app.use(compress());
   app.get("/health", (c) => c.json({ status: "ok" }));
+  app.get("/metrics", (c) => c.text(observabilidade.metricas(), 200, { "Content-Type": "text/plain; version=0.0.4; charset=utf-8", "Cache-Control": "no-store" }));
 
   const rotas = app
     .openapi(rotaZonas, async (c) => {

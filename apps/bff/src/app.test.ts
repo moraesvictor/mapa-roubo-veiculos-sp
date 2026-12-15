@@ -1,91 +1,20 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { RespostaArea, RespostaCep, RespostaModelo, RespostaModelos, RespostaRanking, RespostaRua, RespostaSobre, RespostaZonas, type Ocorrencia } from "@mapa/core";
-import { carregar } from "@mapa/pipeline/carregar";
-import { calcularZonas, janelaDe12Meses } from "@mapa/pipeline/zonas";
-import { cellToLatLng, gridDisk, latLngToCell } from "h3-js";
+import { RespostaArea, RespostaCep, RespostaErro, RespostaGeometria, RespostaModelo, RespostaModelos, RespostaRanking, RespostaRua, RespostaSobre, RespostaZonas } from "@mapa/core";
+import { latLngToCell } from "h3-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { criarApp, type App } from "./app.ts";
-import { abrirDados, type Dados } from "./dados.ts";
+import { criarObservabilidade } from "./observabilidade.ts";
+import { atuais, CENTRO, cepFalso, montarBase, VAZIA } from "./teste/fixture.ts";
 
-const CENTRO = latLngToCell(-23.5614, -46.6558, 8);
-const [lat, lon] = cellToLatLng(CENTRO);
-const AO_NORTE = latLngToCell(lat + 0.012, lon, 8);
-const LONGE = latLngToCell(-23.75, -46.7, 8);
-const vizinhas = gridDisk(CENTRO, 4).filter((c) => c !== CENTRO && c !== AO_NORTE);
-
-function ocorrencia(h3: string, extra: Partial<Ocorrencia> = {}): Ocorrencia {
-  return {
-    tipo: "furto",
-    veiculo: "moto",
-    familia: "HONDA CG 160",
-    data: "2026-06-15",
-    tipo_dia: "dia-util",
-    periodo: "noite",
-    periodo_origem: "calculado",
-    hora: 20,
-    h3,
-    tipo_local: "via-publica",
-    rua: "AVENIDA PAULISTA",
-    local_confiavel: true,
-    ...extra,
-  };
-}
-
-const repetir = (n: number, f: () => Ocorrencia) => Array.from({ length: n }, f);
-const atuais: Ocorrencia[] = [
-  ...vizinhas.flatMap((c, i) => repetir(1 + (i % 3), () => ocorrencia(c, { veiculo: "carro", rua: "RUA AUGUSTA" }))),
-  ...repetir(150, () => ocorrencia(CENTRO)),
-  ...repetir(8, () => ocorrencia(CENTRO, { periodo: "madrugada", tipo_local: "estacionamento" })),
-  ...repetir(3, () => ocorrencia(CENTRO, { periodo: "manha" })),
-  ...repetir(12, () => ocorrencia(AO_NORTE)),
-  ...repetir(40, () => ocorrencia(CENTRO, { local_confiavel: false, rua: "PRACA DO LOTE" })),
-  ...repetir(2, () => ocorrencia(CENTRO, { rua: "RUA RARA" })),
-  ...repetir(3, () => ocorrencia(LONGE, { familia: "SUZUKI RARA 125", rua: "RUA LONGE" })),
-  ...repetir(6, () => ocorrencia(LONGE, { familia: "HONDA (MODELO NAO IDENTIFICADO)", rua: "RUA LONGE" })),
-];
-const antigos: Ocorrencia[] = repetir(100, () => ocorrencia(LONGE, { data: "2025-06-15", rua: "RUA LONGE" }));
-const dados = [...atuais, ...antigos];
-
-let pasta = "";
-let base: Dados;
 let app: App;
+let descartar: () => Promise<void>;
 
 beforeAll(async () => {
-  pasta = await mkdtemp(join(tmpdir(), "bff-"));
-  const arquivo = join(pasta, "mapa.duckdb");
-  const janela = janelaDe12Meses(dados);
-  await carregar(arquivo, pasta, dados, calcularZonas(dados, janela), {
-    fonte: "teste",
-    janela,
-    processadoEm: "2026-11-23T12:00:00Z",
-    versaoDoPipeline: "0.0.0",
-    extracao: {
-      arquivos: [],
-      descartados: { "fora-da-capital": 0, "nao-subtracao": 0, "fora-da-d4": 0, "sem-data": 0, duplicado: 0 },
-      ocorrencias: dados.length,
-      periodo: { de: "2026-06-15", ate: "2026-06-15" },
-      coordenada: { valida: dados.length, zerada: 0, "nao-numerica": 0, "fora-de-sp": 0, vedada: 0 },
-      periodoOrigem: { calculado: dados.length, ssp: 0, horaIncerta: 0 },
-      lotes: { grupos: 1, registros: 40 },
-      foraDoMapa: 40,
-      familias: { distintas: 1, modeloNaoIdentificado: 0 },
-    },
-  });
-  base = await abrirDados(arquivo);
-  app = criarApp(base, async (cep) => {
-    if (cep === "01310200") return { logradouro: "Avenida Paulista", bairro: "Bela Vista", localidade: "São Paulo", uf: "SP" };
-    if (cep === "13010000") return { logradouro: "Rua X", bairro: "Centro", localidade: "Campinas", uf: "SP" };
-    if (cep === "99999999") return { erro: "true" };
-    throw new Error("fora do ar");
-  });
+  const montada = await montarBase();
+  descartar = montada.descartar;
+  app = criarApp(montada.base, cepFalso, criarObservabilidade({ registrar: () => undefined }));
 });
 
-afterAll(async () => {
-  base.fechar();
-  await rm(pasta, { recursive: true, force: true });
-});
+afterAll(() => descartar());
 
 const get = (caminho: string, headers: Record<string, string> = {}) => app.request(caminho, { headers });
 
@@ -222,6 +151,70 @@ describe("BFF", () => {
   });
 
   it("404 em JSON", async () => {
-    expect((await get("/nada")).status).toBe(404);
+    const res = await get("/nada");
+    expect(res.status).toBe(404);
+    expect(RespostaErro.parse(await res.json()).erro).toBe("não encontrado");
+  });
+
+  it("geometria: contrato válido e 304 com o ETag", async () => {
+    const res = await get("/v1/geometria");
+    RespostaGeometria.parse(await res.json());
+    expect((await get("/v1/geometria", { "if-none-match": res.headers.get("etag") ?? "" })).status).toBe(304);
+  });
+
+  it("área sem dados: tudo abaixo do k, sem zona", async () => {
+    const res = await get(`/v1/area/${VAZIA}`);
+    expect(res.status).toBe(200);
+    const corpo = RespostaArea.parse(await res.json());
+    expect(corpo.total).toBeNull();
+    expect(corpo.zona).toBe(false);
+    expect(Object.values(corpo.porPeriodo).every((n) => n === null)).toBe(true);
+    expect(Object.values(corpo.porTipoDeLocal).every((n) => n === null)).toBe(true);
+    expect(corpo.arredores.every((a) => a.total === null)).toBe(true);
+  });
+
+  it("zonas: modelo sem registros devolve lista vazia, não erro", async () => {
+    const corpo = RespostaZonas.parse(await (await get("/v1/zonas?modelo=MODELO%20QUE%20NAO%20EXISTE")).json());
+    expect(corpo.total).toBe(0);
+    expect(corpo.celulas).toEqual([]);
+  });
+
+  it.each([
+    ["/v1/zonas?periodo=noite,", ["periodo"]],
+    [`/v1/area/${CENTRO}?tipo=assalto`, ["tipo"]],
+    ["/v1/rua?nome=Avenida%20Paulista&dia=feriado", ["dia"]],
+    ["/v1/rua", ["nome"]],
+    ["/v1/modelos", ["veiculo"]],
+    ["/v1/ranking?veiculo=moto&limite=0", ["limite"]],
+    ["/v1/ranking?veiculo=moto&limite=51", ["limite"]],
+    ["/v1/ranking?veiculo=moto&tipo=assalto", ["tipo"]],
+    ["/v1/modelo?veiculo=moto", ["familia"]],
+    ["/v1/modelo?veiculo=aviao&familia=HONDA%20CG%20160", ["veiculo"]],
+  ])("filtro inválido dá 400 com o campo: %s", async (caminho, campos) => {
+    const res = await get(caminho);
+    expect(res.status).toBe(400);
+    expect(RespostaErro.parse(await res.json())).toEqual({ erro: "parâmetro inválido", campos });
+  });
+
+  it("ranking: respeita o limite", async () => {
+    const corpo = RespostaRanking.parse(await (await get("/v1/ranking?veiculo=moto&limite=1&tipo=furto")).json());
+    expect(corpo.itens).toHaveLength(1);
+  });
+
+  it("ETag muda com a consulta e 304 vale pra todas as rotas com cache", async () => {
+    const a = await get("/v1/rua?nome=Avenida%20Paulista");
+    const b = await get("/v1/rua?nome=Rua%20Augusta");
+    expect(a.headers.get("etag")).not.toBe(b.headers.get("etag"));
+    for (const caminho of ["/v1/sobre", `/v1/area/${CENTRO}`, "/v1/rua?nome=Avenida%20Paulista", "/v1/modelos?veiculo=moto", "/v1/ranking?veiculo=moto", "/v1/modelo?veiculo=moto&familia=HONDA%20CG%20160"]) {
+      const res = await get(caminho);
+      expect(res.headers.get("cache-control")).toContain("max-age=3600");
+      expect((await get(caminho, { "if-none-match": res.headers.get("etag") ?? "" })).status).toBe(304);
+    }
+  });
+
+  it("cep: cache longo e sem ETag (não depende da release)", async () => {
+    const res = await get("/v1/cep/01310200");
+    expect(res.headers.get("cache-control")).toContain("max-age=86400");
+    expect(res.headers.get("etag")).toBeNull();
   });
 });

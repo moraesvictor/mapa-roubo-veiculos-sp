@@ -7,5 +7,5 @@ const arquivo = process.env.DADOS ?? new URL("../../../data/tmp/pipeline/mapa.du
 
 const dados = await abrirDados(arquivo);
 serve({ fetch: criarApp(dados).fetch, port: porta }, () => {
-  console.log(`BFF ouvindo em http://localhost:${porta} (dados: ${dados.sobre.desde} a ${dados.sobre.atualizadoAte})`);
+  process.stdout.write(`${JSON.stringify({ time: new Date().toISOString(), level: "info", msg: "listening", port: porta, data_from: dados.sobre.desde, data_to: dados.sobre.atualizadoAte })}\n`);
 });
