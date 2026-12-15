@@ -1,8 +1,8 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Icone, type NomeDeIcone } from "../icones/Icone.tsx";
 import estilos from "./Botao.module.css";
 
-interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface Props extends ComponentProps<"button"> {
   variante?: "principal" | "secundario";
   icone?: NomeDeIcone;
   children: ReactNode;

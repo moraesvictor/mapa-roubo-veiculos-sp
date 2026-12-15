@@ -43,6 +43,19 @@ pnpm dev
 | `pnpm --filter @mapa/pipeline busca` | Builds the street/neighbourhood search index (300 static shards, ODbL) into `data/tmp/pipeline/publico/busca/`, served by the web app |
 | `pnpm --filter @mapa/pipeline extrair` | Reads `data/raw/*.xlsx` and writes `data/tmp/pipeline/`: allow-listed records, metadata and `mapa.duckdb` (records, precomputed zones for the 837 filters, release info) |
 
+## Map keyboard navigation
+
+The map is a single focusable widget (`role="application"`, announced as "mapa") that comes after the search, filters and summary in the tab order and before the table link.
+
+| Key | What it does |
+|---|---|
+| Arrows | Move a cursor between areas with data. Each arrow picks the area whose centre lies closest to that screen direction (up = north, right = east), within 67.5° of it and at the smallest hexagon ring, skipping empty areas up to 6 rings away. Hexagons have 6 neighbours, so when two are equally close to the arrow the clockwise one wins; this keeps opposite arrows reversible (up then down returns to the same area). |
+| Enter / Space | Select the area, same as a click or tap |
+| Esc | Move focus back to the summary |
+| + / − | Zoom in / out |
+
+The cursor is drawn as a dashed dark outline with a white halo (not colour alone), the map recentres when the cursor leaves the viewport, and a polite live region announces the area using only loaded data (count, concentration zone and, after an address search, its rank by distance to the address).
+
 ## BFF observability
 
 - Logs: one JSON line per request on stdout with `time`, `level`, `msg`, `request_id`, `method`, `route` (the route pattern, e.g. `/v1/area/:h3`, never the URL), `status` and `duration_ms`. Query strings, street names, ZIP codes, IPs, user agents and error messages are never logged; unknown paths are logged as `unmatched`.
