@@ -12,6 +12,7 @@ Interactive map of car and motorcycle robberies and thefts in the city of São P
 | `apps/bff` | Backend for frontend: typed API consumed only by the web app (D11) |
 | `apps/pipeline` | Monthly batch: reads the SSP-SP spreadsheets and writes allow-listed records (D5, D14) |
 | `packages/core` | Shared domain types, filters and rules (D10) |
+| `scripts/medir` | Reproducible performance measurement (Lighthouse + map-ready timing) |
 
 ## Getting started
 
@@ -36,6 +37,7 @@ pnpm dev
 | `pnpm test` | Runs every package's tests, including axe accessibility checks on the web app and on every catalog story |
 | `pnpm typecheck` | Type-checks every package |
 | `pnpm build` | Builds every package |
+| `pnpm medir` | Builds, serves the production build with the real BFF on ports 4280/3280, runs Lighthouse mobile 5× per page plus the map-ready timing, and writes [`docs/performance/`](docs/performance/README.md) (needs Chrome and `data/tmp/pipeline/mapa.duckdb`) |
 | `pnpm --filter @mapa/web catalogo` | Component catalog (Storybook) at http://localhost:6006, with the accessibility panel (axe) on every story |
 | `pnpm --filter @mapa/web catalogo:build` | Builds the static catalog into `apps/web/storybook-static/` |
 | `pnpm --filter @mapa/pipeline baixar` | Downloads the last 3 years of SSP-SP spreadsheets from the official index into `data/raw/` (skips unchanged files by ETag) |

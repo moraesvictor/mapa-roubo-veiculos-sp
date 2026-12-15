@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - scripts/*
   - spikes/*/node
   - spikes/*/web
 allowBuilds:

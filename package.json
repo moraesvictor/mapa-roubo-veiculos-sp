@@ -13,7 +13,8 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "medir": "pnpm --filter @mapa/medir medir"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
