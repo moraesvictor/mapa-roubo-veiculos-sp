@@ -1,0 +1,41 @@
+name: Problema no dado
+description: Algo no mapa ou num modelo parece errado
+title: "Problema no dado: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar. **Não coloque dados pessoais**: nada de endereço, placa, número de boletim de ocorrência, nome, telefone ou localização sua. A área do mapa (célula H3) e os filtros já bastam pra gente achar o registro.
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: O que parece errado?
+      options:
+        - Local errado
+        - Registro duplicado
+        - Modelo errado
+        - Outro
+    validations:
+      required: true
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Onde você viu
+      description: Preenchido pelo site com a área ou o modelo, os filtros e a data dos dados. Não precisa mudar.
+    validations:
+      required: true
+  - type: textarea
+    id: descricao
+    attributes:
+      label: Conte o que você notou
+      description: Sem dados pessoais. Ex.: "essa área fica num parque, não deveria ter registro de rua".
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacidade
+    attributes:
+      label: Privacidade
+      options:
+        - label: Não coloquei endereço, placa, boletim de ocorrência nem outro dado pessoal.
+          required: true

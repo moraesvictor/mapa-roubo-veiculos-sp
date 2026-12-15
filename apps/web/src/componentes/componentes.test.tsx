@@ -3,9 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { NOMES_DE_ICONE, Icone } from "../icones/Icone.tsx";
+import { MemoryRouter } from "react-router";
+import { linkDoProblema } from "../dados/problema.ts";
 import { violacoesDeAcessibilidade } from "../test/acessibilidade.ts";
+import { Aviso } from "./Aviso.tsx";
 import { Botao } from "./Botao.tsx";
 import { Chip } from "./Chip.tsx";
+import { ReportarProblema } from "./ReportarProblema.tsx";
 
 afterEach(cleanup);
 
@@ -46,5 +50,55 @@ describe("Icone", () => {
     expect(svg?.getAttribute("aria-hidden")).toBe("true");
     expect(svg?.innerHTML).toContain("currentColor");
     expect(svg?.innerHTML).not.toContain("#212121");
+  });
+});
+
+describe("Aviso", () => {
+  it.each(["limitacao", "informacao"] as const)("%s tem ícone, texto e papel de nota, sem violações do axe", async (tipo) => {
+    const { container } = render(
+      <MemoryRouter>
+        <Aviso tipo={tipo} entenda>
+          Muito furto não chega à polícia.
+        </Aviso>
+      </MemoryRouter>,
+    );
+    const nota = screen.getByRole("note");
+    expect(nota.textContent).toContain("Muito furto não chega à polícia.");
+    expect(nota.querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Entenda os dados" }).getAttribute("href")).toBe("/sobre");
+    expect(await violacoesDeAcessibilidade(container)).toEqual([]);
+  });
+
+  it("sem entenda não mostra link", () => {
+    render(<Aviso>Texto</Aviso>);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+describe("Reportar problema", () => {
+  const area = { tipo: "area", celula: "88a8100cc7fffff", filtros: "roubos e furtos de moto", consulta: "veiculo=moto", atualizadoAte: "2026-09-30" } as const;
+
+  it("monta a issue com template, título e contexto da área", () => {
+    const url = new URL(linkDoProblema(area));
+    expect(url.origin + url.pathname).toBe("https://github.com/moraesvictor/mapa-roubo-veiculos-sp/issues/new");
+    expect(url.searchParams.get("template")).toBe("problema-no-dado.yml");
+    expect(url.searchParams.get("title")).toBe("Problema no dado: área 88a8100cc7fffff");
+    expect(url.searchParams.get("contexto")).toBe("Área (célula H3): 88a8100cc7fffff\nFiltros: roubos e furtos de moto\nConsulta: veiculo=moto\nDados até: 30/09/2026");
+  });
+
+  it("monta a issue do modelo", () => {
+    const url = new URL(linkDoProblema({ tipo: "modelo", veiculo: "moto", familia: "HONDA CG 160", nome: "Honda CG 160", atualizadoAte: "2026-09-30" }));
+    expect(url.searchParams.get("title")).toBe("Problema no dado: Honda CG 160 (moto)");
+    expect(url.searchParams.get("contexto")).toContain("Família: HONDA CG 160");
+  });
+
+  it("abre em nova aba, avisa isso e não tem violações do axe", async () => {
+    const { container } = render(<ReportarProblema contexto={area} />);
+    const link = screen.getByRole("link", { name: "Reportar problema neste dado" });
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noreferrer");
+    const descricao = document.getElementById(link.getAttribute("aria-describedby") ?? "");
+    expect(descricao?.textContent).toBe("Abre o GitHub em nova aba. Não escreva dados pessoais lá.");
+    expect(await violacoesDeAcessibilidade(container)).toEqual([]);
   });
 });

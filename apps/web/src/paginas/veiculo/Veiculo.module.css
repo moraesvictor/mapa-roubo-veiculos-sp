@@ -152,20 +152,6 @@
   font: var(--texto-titulo-pagina);
 }
 
-.info {
-  display: flex;
-  gap: var(--espaco-3);
-  padding: var(--espaco-3) var(--espaco-4);
-  font: var(--texto-legenda);
-  background: var(--cor-marca-suave);
-  border-radius: var(--raio-cartao);
-}
-
-.info svg {
-  flex: none;
-  color: var(--cor-marca-principal);
-}
-
 .principal {
   display: grid;
   place-items: center;

@@ -1,7 +1,10 @@
 import { chipsAtivos, formatarMilhar, nomeDoModelo, pertoDe, RespostaArea, RespostaZonas, type Contagem } from "@mapa/core";
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
+import { Aviso } from "../../componentes/Aviso.tsx";
+import { ReportarProblema } from "../../componentes/ReportarProblema.tsx";
 import { useRecurso } from "../../dados/api.ts";
+import { LIMITACOES } from "../../dados/limitacoes.ts";
 import { comConsulta, useFiltros } from "../../dados/useFiltros.ts";
 import { Icone } from "../../icones/Icone.tsx";
 import estilos from "./Tabela.module.css";
@@ -76,10 +79,13 @@ export function Tabela() {
         </table>
       )}
 
-      <p className={estilos.info}>
-        <Icone nome="info" tamanho={20} />
-        Ordenada por distância, não por volume. As mesmas respostas do mapa, sem depender dele.
-      </p>
+      <Aviso tipo="informacao">Ordenada por distância, não por volume. As mesmas respostas do mapa, sem depender dele.</Aviso>
+      <Aviso entenda>
+        {area ? LIMITACOES.area : LIMITACOES.cidade}
+      </Aviso>
+      {detalhe?.estado === "pronto" && (
+        <ReportarProblema contexto={{ tipo: "area", celula: detalhe.dados.h3, filtros: resumoDoFiltro, consulta, atualizadoAte: detalhe.dados.atualizadoAte }} />
+      )}
       <Link to={voltar} className={estilos.botao}>
         Ver no mapa
       </Link>

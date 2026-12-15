@@ -63,20 +63,6 @@
   font: var(--texto-titulo-bloco);
 }
 
-.info {
-  display: flex;
-  gap: var(--espaco-3);
-  padding: var(--espaco-3) var(--espaco-4);
-  font: var(--texto-legenda);
-  background: var(--cor-marca-suave);
-  border-radius: var(--raio-cartao);
-}
-
-.info svg {
-  flex: none;
-  color: var(--cor-marca-principal);
-}
-
 .botao {
   display: flex;
   align-items: center;
