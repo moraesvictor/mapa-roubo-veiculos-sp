@@ -1,6 +1,6 @@
 import { simular, VISOES, type Visao } from "./cor.ts";
 import { avaliarEscalaNoMapa, avaliarLegenda, avaliarPares, BASEMAP, escalaOpacaMonotonica, MINIMOS, naZona } from "./contraste.ts";
-import { CORES, ESCALA_DO_MAPA, OPACIDADE_DAS_ZONAS } from "./tokens.ts";
+import { CORES, ESCALA_DA_LEGENDA, ESCALA_DO_MAPA, OPACIDADE_DAS_ZONAS } from "./tokens.ts";
 
 export const ALTERACOES = [
   {
@@ -53,7 +53,7 @@ export function svgDaLegenda(visao: Visao): string {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${largura}" height="132" viewBox="0 0 ${largura} 132" font-family="Inter, system-ui, sans-serif" role="img" aria-label="Map legend, ${NOMES_DAS_VISOES[visao]}">`,
     `<rect width="${largura}" height="132" fill="#FFFFFF"/>`,
     `<text x="8" y="16" font-size="12" font-weight="600" fill="#212121">${NOMES_DAS_VISOES[visao]}</text>`,
-    linha(28, CORES["superficie-padrao"], ESCALA_DO_MAPA, "Legend panel"),
+    linha(28, CORES["superficie-padrao"], ESCALA_DA_LEGENDA, "Legend panel"),
     linha(
       80,
       BASEMAP.fundo,
@@ -97,7 +97,9 @@ export function relatorioDeCores(): { markdown: string; svgs: Record<string, str
     "",
     "## Map scale",
     "",
-    `Opaque tokens (legend): ${ESCALA_DO_MAPA.map((c, i) => `\`mapa-escala-${i + 1}\` ${c}`).join(", ")}. L* strictly decreasing: ${escalaOpacaMonotonica() ? "yes" : "**no**"}.`,
+    `Opaque tokens: ${ESCALA_DO_MAPA.map((c, i) => `\`mapa-escala-${i + 1}\` ${c}`).join(", ")}. L* strictly decreasing: ${escalaOpacaMonotonica() ? "yes" : "**no**"}.`,
+    "",
+    `Legend swatches (\`ESCALA_DA_LEGENDA\`): each token blended at ${opacidade} over the basemap background ${BASEMAP.fundo} with \`corNaZona\`, the same function the map checks use, so the legend shows the colour people see on the map: ${ESCALA_DA_LEGENDA.join(", ")}.`,
     "",
     `### On the map (${opacidade} over the basemap)`,
     "",
@@ -110,7 +112,7 @@ export function relatorioDeCores(): { markdown: string; svgs: Record<string, str
         `| ${r.base}${r.informativo ? " (info)" : ""} | ${r.visao} | ${r.cores.join(" ")} | ${r.luminosidade.map(f1).join(" ")} | ${r.deltas.map(f1).join(" | ")} | ${f1(Math.min(...r.deltas))} | ${r.monotonica ? "yes" : "no"} | ${r.informativo ? (r.passa ? "pass" : "below minimum (info)") : marca(r.passa)} |`,
     ),
     "",
-    "### Legend (opaque swatches on `superficie-padrao`)",
+    "### Legend (map colours as rendered, on `superficie-padrao`)",
     "",
     "| Vision | Swatches | L* | ΔE00 panel→1 | 1→2 | 2→3 | 3→4 | 4→5 | Min | L* decreasing | Result |",
     "|---|---|---|---|---|---|---|---|---|---|---|",
@@ -121,7 +123,7 @@ export function relatorioDeCores(): { markdown: string; svgs: Record<string, str
     "",
     "### Simulated legend",
     "",
-    "Top row: the legend as drawn in the panel. Bottom row: the same steps as they look on the map.",
+    "Top row: the legend as drawn in the panel. Bottom row: the same steps as they look on the map background. The swatches are the same colours.",
     "",
     ...VISOES.flatMap((v) => [`![${NOMES_DAS_VISOES[v]}](${arquivoDoSvg(v)})`, ""]),
     "## Colour is never the only cue",
@@ -140,7 +142,7 @@ export function relatorioDeCores(): { markdown: string; svgs: Record<string, str
     "## Known limitations",
     "",
     "- Over water the lightest step is close to the basemap in tritanopia and achromatopsia. Areas with data rarely fall on the reservoirs, so water is reported but does not fail the check.",
-    `- The legend shows the opaque tokens, while the map shows them at ${opacidade} over the basemap, so the map looks lighter than the legend. Order and labels match; the colours do not match exactly.`,
+    `- The legend matches the map over the basemap background. Over residential areas, parks, woods and water the same step looks slightly different, because the ${opacidade} fill lets that colour through.`,
     "- The Positron colours are copied from the remote style. If the basemap changes, update `BASEMAP` in `packages/core/src/contraste.ts`.",
     "",
   ];

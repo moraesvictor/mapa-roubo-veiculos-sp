@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { contraste, deltaE2000Lab, misturar, simular } from "./cor.ts";
 import { avaliarEscalaNoMapa, avaliarLegenda, avaliarPares, escalaOpacaMonotonica, PARES } from "./contraste.ts";
 import { relatorioDeCores } from "./relatorio-de-cores.ts";
-import { CORES } from "./tokens.ts";
+import { CORES, ESCALA_DA_LEGENDA, ESCALA_DO_MAPA, FUNDO_DO_BASEMAP, OPACIDADE_DAS_ZONAS } from "./tokens.ts";
 
 describe("cálculo de cor", () => {
   it("contraste WCAG bate com valores de referência", () => {
@@ -51,6 +51,11 @@ describe("escala do mapa para daltonismo", () => {
   )("no mapa sobre %s: degraus distinguíveis e L* decrescente", (_, r) => {
     expect(r.monotonica).toBe(true);
     expect(Math.min(...r.deltas)).toBeGreaterThanOrEqual(5);
+  });
+
+  it("legenda mostra a cor do mapa: cada token a 60% sobre o fundo do basemap", () => {
+    expect(ESCALA_DA_LEGENDA).toEqual(ESCALA_DO_MAPA.map((cor) => misturar(cor, FUNDO_DO_BASEMAP, OPACIDADE_DAS_ZONAS)));
+    expect(ESCALA_DA_LEGENDA).toEqual(avaliarEscalaNoMapa().find((r) => r.base === "fundo" && r.visao === "normal")?.cores);
   });
 
   it.each(avaliarLegenda().map((r) => [r.visao, r] as const))("na legenda, %s: degraus distinguíveis e L* decrescente", (_, r) => {

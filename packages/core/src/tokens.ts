@@ -1,3 +1,5 @@
+import { misturar } from "./cor.ts";
+
 export const CORES = {
   "texto-principal": "#212121",
   "texto-secundario": "#6B6B6B",
@@ -23,6 +25,12 @@ export const CORES = {
 export const ESCALA_DO_MAPA = ["#B3BBD1", "#8E98B8", "#6A769E", "#485585", "#25366C"] as const;
 
 export const OPACIDADE_DAS_ZONAS = 0.6;
+
+export const FUNDO_DO_BASEMAP = "#F2F3F0";
+
+export const corNaZona = (cor: string, base: string = FUNDO_DO_BASEMAP) => misturar(cor, base, OPACIDADE_DAS_ZONAS);
+
+export const ESCALA_DA_LEGENDA: readonly string[] = ESCALA_DO_MAPA.map((cor) => corNaZona(cor));
 
 export const ESPACOS = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32, 12: 48 } as const;
 
