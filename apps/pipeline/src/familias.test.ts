@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { familiaDoModelo } from "./familias.ts";
+import { CORRECOES_DE_MODELO, familiaDoModelo, lerFamilia } from "./familias.ts";
 
 describe("famílias de modelo", () => {
   it.each([
@@ -66,5 +66,25 @@ describe("famílias de modelo", () => {
   it("vazio é não identificado", () => {
     expect(familiaDoModelo("", "carro")).toBe("NAO IDENTIFICADO");
     expect(familiaDoModelo("   ", "moto")).toBe("NAO IDENTIFICADO");
+  });
+
+  it("corrige erros de digitação da lista explícita", () => {
+    expect(familiaDoModelo("I/TOYOTA COROLA LEVIN", "carro")).toBe("TOYOTA COROLLA");
+    expect(familiaDoModelo("TOYOTA/COROLLA XEI20FLEX", "carro")).toBe("TOYOTA COROLLA");
+    expect(lerFamilia("I/TOYOTA COROLA LEVIN", "carro")).toEqual({ marca: "TOYOTA", familia: "TOYOTA COROLA" });
+  });
+
+  it("não corrige modelos reais que só se parecem com um frequente", () => {
+    expect(familiaDoModelo("VW/APOLO GL", "carro")).toBe("VOLKSWAGEN APOLO");
+    expect(familiaDoModelo("TOYOTA/YCROSS XRE FLEX", "carro")).toBe("TOYOTA YCROSS");
+    expect(familiaDoModelo("I/HONDA CB 160", "moto")).toBe("HONDA CB 160");
+  });
+
+  it("de-para leva sempre a uma família que não é ela mesma corrigida", () => {
+    for (const [errada, certa] of Object.entries(CORRECOES_DE_MODELO)) {
+      expect(certa).not.toBe(errada);
+      expect(CORRECOES_DE_MODELO[certa]).toBeUndefined();
+      expect(errada.split(" ")[0]).toBe(certa.split(" ")[0]);
+    }
   });
 });

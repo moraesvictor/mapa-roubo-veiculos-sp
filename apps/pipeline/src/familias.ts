@@ -54,11 +54,20 @@ function modeloDeCarro(marca: string, resto: string[]): string | null {
   return MODELOS_DE_DUAS_PALAVRAS[`${primeiro} ${segundo}`] ?? primeiro;
 }
 
-export function familiaDoModelo(marcaModelo: string, veiculo: TipoVeiculo): string {
+export const CORRECOES_DE_MODELO: Readonly<Record<string, string>> = {
+  "TOYOTA COROLA": "TOYOTA COROLLA",
+};
+
+export function lerFamilia(marcaModelo: string, veiculo: TipoVeiculo): { marca: string | null; familia: string } {
   const texto = marcaModelo.trim();
-  if (!texto) return NAO_IDENTIFICADO;
+  if (!texto) return { marca: null, familia: NAO_IDENTIFICADO };
   const { marca, resto } = separarMarca(texto);
-  if (!marca) return NAO_IDENTIFICADO;
+  if (!marca) return { marca: null, familia: NAO_IDENTIFICADO };
   const modelo = veiculo === "moto" ? modeloDeMoto(resto) : modeloDeCarro(marca, resto);
-  return modelo ? `${marca} ${modelo}` : `${marca} (MODELO NAO IDENTIFICADO)`;
+  return { marca, familia: modelo ? `${marca} ${modelo}` : `${marca} (MODELO NAO IDENTIFICADO)` };
+}
+
+export function familiaDoModelo(marcaModelo: string, veiculo: TipoVeiculo): string {
+  const { familia } = lerFamilia(marcaModelo, veiculo);
+  return CORRECOES_DE_MODELO[familia] ?? familia;
 }
