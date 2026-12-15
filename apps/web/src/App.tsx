@@ -6,6 +6,7 @@ import { Inicio } from "./paginas/Inicio.tsx";
 import { Lugar } from "./paginas/lugar/Lugar.tsx";
 import { Tabela } from "./paginas/lugar/Tabela.tsx";
 import { Busca } from "./paginas/lugar/Busca.tsx";
+import { Sobre } from "./paginas/sobre/Sobre.tsx";
 import { MeuVeiculo } from "./paginas/veiculo/MeuVeiculo.tsx";
 import { Ranking } from "./paginas/veiculo/Ranking.tsx";
 import { ResultadoDoModelo } from "./paginas/veiculo/ResultadoDoModelo.tsx";
@@ -21,10 +22,7 @@ export const ROTAS: RouteObject[] = [
       { path: "meu-veiculo", element: <MeuVeiculo /> },
       { path: "meu-veiculo/:veiculo/:familia", element: <ResultadoDoModelo /> },
       { path: "ranking", element: <Ranking /> },
-      {
-        path: "sobre",
-        element: <EmConstrucao titulo="Sobre os dados" descricao="De onde vêm os dados, o que fica de fora e quais são os limites." />,
-      },
+      { path: "sobre", element: <Sobre /> },
       {
         path: "*",
         element: <EmConstrucao titulo="Página não encontrada" descricao="Use a navegação pra voltar a uma das seções." />,
