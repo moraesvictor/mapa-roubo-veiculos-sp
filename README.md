@@ -23,7 +23,7 @@ pnpm dev
 ```
 
 - Web: http://localhost:5173
-- BFF: http://localhost:3001/health (needs `data/tmp/pipeline/mapa.duckdb`; run the pipeline first or set `DADOS`)
+- BFF: http://localhost:3001/healthz (ready once `data/tmp/pipeline/mapa.duckdb` is open; run the pipeline first or set `DADOS`. Until then data routes answer 503 and the file is checked again every minute)
 - API docs (OpenAPI 3.1): http://localhost:3001/openapi.json
 - Metrics (Prometheus text format): http://localhost:3001/metrics
 
@@ -61,7 +61,8 @@ The cursor is drawn as a dashed dark outline with a white halo (not colour alone
 
 - Logs: one JSON line per request on stdout with `time`, `level`, `msg`, `request_id`, `method`, `route` (the route pattern, e.g. `/v1/area/:h3`, never the URL), `status` and `duration_ms`. Query strings, street names, ZIP codes, IPs, user agents and error messages are never logged; unknown paths are logged as `unmatched`.
 - `X-Request-Id`: echoed from the client when it is 1–64 characters of `[A-Za-z0-9_-]`, otherwise a new UUID; always returned in the response.
-- Metrics: `http_requests_total{method,route,status}` and `http_request_duration_seconds{method,route}` histogram at `/metrics` (requests to `/metrics` are not counted).
+- Metrics: `http_requests_total{method,route,status}`, `http_request_duration_seconds{method,route}` histogram, `http_not_modified_total{route}` and `bff_cache_lookups_total{cache,result}` at `/metrics` (requests to `/metrics` are not counted).
+- Cache, CDN behaviour, health checks and failure modes: [docs/bff/cache-e-resiliencia.md](docs/bff/cache-e-resiliencia.md).
 - Integration tests build a small synthetic `mapa.duckdb` with the pipeline loader (`apps/bff/src/teste/fixture.ts`), so CI never needs SSP-SP data.
 
 ## Data and privacy

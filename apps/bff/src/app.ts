@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
 import {
   ConsultaDeFiltros,
@@ -19,17 +18,24 @@ import {
   RespostaSobre,
   RespostaZonas,
 } from "@mapa/core";
-import type { Context } from "hono";
+import type { Context, MiddlewareHandler } from "hono";
 import { compress } from "hono/compress";
 import { getResolution, isValidCell } from "h3-js";
+import { CACHE_CEP, CACHE_DADOS, consultaNormalizada, criarLru, etagDaCodificacao, etagDe, etagQueCasa, SEM_CACHE, VARY } from "./cache.ts";
 import type { Dados } from "./dados.ts";
+import { fonteFixa, type FonteDeDados } from "./fonte.ts";
 import { criarObservabilidade, type Observabilidade } from "./observabilidade.ts";
+import { criarLimitador, protegerCep, type ConsultarCep, type OpcoesDoCep } from "./resiliencia.ts";
 
-export const CACHE_CURTO = "public, max-age=3600, stale-while-revalidate=86400";
-export const CACHE_LONGO = "public, max-age=86400, stale-while-revalidate=604800";
+export type { ConsultarCep } from "./resiliencia.ts";
 
 const erro400 = { 400: { description: "Parâmetro inválido", content: { "application/json": { schema: RespostaErro } } } };
-const naoMudou = { 304: { description: "Não mudou desde o ETag enviado" } };
+const erroJson = (description: string) => ({ content: { "application/json": { schema: RespostaErro } }, description });
+const naoMudou = {
+  304: { description: "Não mudou desde o ETag enviado" },
+  429: erroJson("Muitas requisições deste cliente; tente de novo depois do Retry-After"),
+  503: erroJson("Base de dados ainda não carregada; tente de novo depois do Retry-After"),
+};
 const json = <T extends z.ZodType>(schema: T, descricao: string) => ({ 200: { description: descricao, content: { "application/json": { schema } } } });
 
 const rotaZonas = createRoute({
@@ -68,7 +74,7 @@ const rotaCep = createRoute({
   path: "/v1/cep/{cep}",
   summary: "Rua e bairro de um CEP (ViaCEP). O CEP não é guardado nem registrado",
   request: { params: z.object({ cep: z.string().regex(/^\d{8}$/).describe("8 dígitos, sem hífen") }) },
-  responses: { ...json(RespostaCep, "Rua e bairro"), ...erro400, 404: { description: "CEP não encontrado", content: { "application/json": { schema: RespostaErro } } }, 502: { description: "ViaCEP fora do ar", content: { "application/json": { schema: RespostaErro } } } },
+  responses: { ...json(RespostaCep, "Rua e bairro"), ...erro400, 404: { description: "CEP não encontrado", content: { "application/json": { schema: RespostaErro } } }, 502: erroJson("ViaCEP fora do ar, lento ou com o circuito aberto"), 429: erroJson("Muitas consultas de CEP deste cliente") },
 });
 
 const rotaModelos = createRoute({
@@ -102,81 +108,178 @@ const rotaSobre = createRoute({
   responses: { ...json(RespostaSobre, "Metadados da release"), ...naoMudou },
 });
 
-export type ConsultarCep = (cep: string) => Promise<{ logradouro?: string; bairro?: string; localidade?: string; uf?: string; erro?: boolean | string } | null>;
-
-export const consultarViaCep: ConsultarCep = async (cep) => {
-  const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+export const consultarViaCep: ConsultarCep = async (cep, sinal) => {
+  const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { headers: { accept: "application/json" }, signal: sinal });
   if (!res.ok) return res.status === 400 ? { erro: true } : null;
   return (await res.json()) as Awaited<ReturnType<ConsultarCep>>;
 };
 
-export function criarApp(dados: Dados, consultarCep: ConsultarCep = consultarViaCep, observabilidade: Observabilidade = criarObservabilidade()) {
+export interface OpcoesDoApp {
+  itensNoCache?: number;
+  cep?: Omit<OpcoesDoCep, "contarCache">;
+  ipDoCliente?: (c: Context) => string | undefined;
+  limitePorMinuto?: { dados: number; cep: number };
+  agora?: () => number;
+}
+
+const RETRY_SEM_BASE_S = 60;
+
+export function criarApp(
+  origem: Dados | FonteDeDados,
+  consultarCep: ConsultarCep = consultarViaCep,
+  observabilidade: Observabilidade = criarObservabilidade(),
+  { itensNoCache = 200, cep: opcoesDoCep = {}, ipDoCliente, limitePorMinuto = { dados: 600, cep: 30 }, agora = Date.now }: OpcoesDoApp = {},
+) {
+  const fonte = "atual" in origem ? origem : fonteFixa(origem);
+  const cep = protegerCep(consultarCep, { agora, ...opcoesDoCep, contarCache: (r) => observabilidade.contarCache("cep", r) });
+  const limitar = { dados: criarLimitador({ porMinuto: limitePorMinuto.dados, agora }), cep: criarLimitador({ porMinuto: limitePorMinuto.cep, agora }) };
+  const consultas = criarLru<Promise<unknown>>(itensNoCache);
+  let versaoEmCache: string | null = null;
+
   const app = new OpenAPIHono({
     defaultHook: (resultado, c) => {
       if (!resultado.success) return c.json({ erro: "parâmetro inválido", campos: resultado.error.issues.map((i) => i.path.join(".")) }, 400);
     },
   });
 
-  const cache = (c: Context, politica: string) => {
-    const etag = `"${dados.versao}-${createHash("sha1").update(c.req.url.replace(/^[^?]*?\/\/[^/]+/, "")).digest("base64url").slice(0, 12)}"`;
-    c.header("ETag", etag);
-    c.header("Cache-Control", politica);
-    return c.req.header("if-none-match") === etag;
+  const base = () => {
+    const dados = fonte.atual();
+    if (!dados) throw new Error("base indisponível");
+    return dados;
+  };
+
+  const lembrar = <T>(dados: Dados, chave: string, calcular: () => Promise<T>): Promise<T> => {
+    if (versaoEmCache !== dados.versao) {
+      consultas.limpar();
+      versaoEmCache = dados.versao;
+    }
+    const guardada = consultas.obter(chave);
+    if (guardada) {
+      observabilidade.contarCache("consultas", "hit");
+      return guardada as Promise<T>;
+    }
+    observabilidade.contarCache("consultas", "miss");
+    const promessa = calcular();
+    consultas.guardar(chave, promessa);
+    promessa.catch(() => consultas.remover(chave));
+    return promessa;
+  };
+
+  const condicional = (c: Context, dados: Dados, consulta: Record<string, unknown> = {}) => {
+    const chave = `${c.req.path}?${consultaNormalizada(consulta)}`;
+    const etag = etagDe(dados.versao, chave);
+    c.header("Cache-Control", CACHE_DADOS);
+    c.header("Vary", VARY);
+    const casou = etagQueCasa(c.req.header("if-none-match"), etag);
+    c.header("ETag", casou ?? etag);
+    return { naoMudou: casou !== null, chave };
+  };
+
+  const cabecalhosFinais: MiddlewareHandler = async (c, next) => {
+    await next();
+    if (c.res.status >= 400) {
+      c.res.headers.delete("ETag");
+      c.res.headers.set("Cache-Control", SEM_CACHE);
+      return;
+    }
+    if (!c.res.headers.has("Cache-Control")) c.res.headers.set("Cache-Control", SEM_CACHE);
+    const etag = etagDaCodificacao(c.res.headers.get("ETag"), c.res.headers.get("Content-Encoding"));
+    if (etag) c.res.headers.set("ETag", etag);
+  };
+
+  const protecao: MiddlewareHandler = async (c, next) => {
+    const ehCep = c.req.path.startsWith("/v1/cep/");
+    const cliente = ipDoCliente?.(c);
+    if (cliente) {
+      const decisao = (ehCep ? limitar.cep : limitar.dados)(cliente);
+      if (!decisao.permitido) return c.json({ erro: "muitas requisições" }, 429, { "Retry-After": String(decisao.tentarEmS) });
+    }
+    if (!ehCep && !fonte.atual()) return c.json({ erro: "dados indisponíveis" }, 503, { "Retry-After": String(RETRY_SEM_BASE_S) });
+    return next();
   };
 
   app.use(observabilidade.middleware);
+  app.use(cabecalhosFinais);
   app.use(compress());
+  app.use("/v1/*", protecao);
   app.get("/health", (c) => c.json({ status: "ok" }));
-  app.get("/metrics", (c) => c.text(observabilidade.metricas(), 200, { "Content-Type": "text/plain; version=0.0.4; charset=utf-8", "Cache-Control": "no-store" }));
+  app.get("/healthz", async (c) => {
+    const dados = fonte.atual();
+    if (!dados || !(await dados.verificar())) return c.json({ status: "indisponivel" }, 503, { "Retry-After": String(RETRY_SEM_BASE_S) });
+    return c.json({ status: "ok", versao: dados.versao, atualizadoAte: dados.sobre.atualizadoAte });
+  });
+  app.get("/metrics", (c) => c.text(observabilidade.metricas(), 200, { "Content-Type": "text/plain; version=0.0.4; charset=utf-8" }));
 
   const rotas = app
     .openapi(rotaZonas, async (c) => {
-      if (cache(c, CACHE_CURTO)) return c.body(null, 304);
-      const { modelo, ...filtro } = c.req.valid("query");
-      return c.json(await dados.zonas(filtrosDaConsulta(filtro), modelo), 200);
+      const dados = base();
+      const consulta = c.req.valid("query");
+      const { naoMudou: igual, chave } = condicional(c, dados, consulta);
+      if (igual) return c.body(null, 304);
+      const { modelo, ...filtro } = consulta;
+      return c.json(await lembrar(dados, chave, () => dados.zonas(filtrosDaConsulta(filtro), modelo)), 200);
     })
     .openapi(rotaGeometria, (c) => {
-      if (cache(c, CACHE_LONGO)) return c.body(null, 304);
+      const dados = base();
+      if (condicional(c, dados).naoMudou) return c.body(null, 304);
       return c.json(dados.geometria, 200);
     })
     .openapi(rotaArea, async (c) => {
+      const dados = base();
       const { h3 } = c.req.valid("param");
       if (!isValidCell(h3) || getResolution(h3) !== RESOLUCAO_H3) return c.json({ erro: "célula inválida", campos: ["h3"] }, 400);
-      if (cache(c, CACHE_CURTO)) return c.body(null, 304);
-      const { modelo, ...filtro } = c.req.valid("query");
-      return c.json(await dados.area(h3, filtrosDaConsulta(filtro), modelo), 200);
+      const consulta = c.req.valid("query");
+      const { naoMudou: igual, chave } = condicional(c, dados, consulta);
+      if (igual) return c.body(null, 304);
+      const { modelo, ...filtro } = consulta;
+      return c.json(await lembrar(dados, chave, () => dados.area(h3, filtrosDaConsulta(filtro), modelo)), 200);
     })
     .openapi(rotaRua, async (c) => {
-      const { nome, celulas, ...filtro } = c.req.valid("query");
-      if (cache(c, CACHE_CURTO)) return c.body(null, 304);
-      return c.json(await dados.rua(nome, filtrosDaConsulta(filtro), celulas?.split(",") ?? []), 200);
+      const dados = base();
+      const consulta = c.req.valid("query");
+      const { naoMudou: igual, chave } = condicional(c, dados, consulta);
+      if (igual) return c.body(null, 304);
+      const { nome, celulas, ...filtro } = consulta;
+      return c.json(await lembrar(dados, chave, () => dados.rua(nome, filtrosDaConsulta(filtro), celulas?.split(",") ?? [])), 200);
     })
     .openapi(rotaCep, async (c) => {
-      const { cep } = c.req.valid("param");
-      const resposta = await consultarCep(cep).catch(() => null);
-      if (!resposta) return c.json({ erro: "serviço de CEP indisponível" }, 502);
-      if (resposta.erro) return c.json({ erro: "CEP não encontrado" }, 404);
-      c.header("Cache-Control", CACHE_LONGO);
-      return c.json({ cep, logradouro: resposta.logradouro || null, bairro: resposta.bairro || null, emSaoPaulo: resposta.localidade === "São Paulo" && resposta.uf === "SP" }, 200);
+      const resultado = await cep(c.req.valid("param").cep);
+      if (resultado.tipo === "indisponivel") {
+        return c.json({ erro: "serviço de CEP indisponível" }, 502, resultado.tentarEmS ? { "Retry-After": String(resultado.tentarEmS) } : {});
+      }
+      c.header("Vary", VARY);
+      const { endereco } = resultado;
+      if (endereco.erro) return c.json({ erro: "CEP não encontrado" }, 404);
+      c.header("Cache-Control", CACHE_CEP);
+      return c.json({ cep: c.req.valid("param").cep, logradouro: endereco.logradouro || null, bairro: endereco.bairro || null, emSaoPaulo: endereco.localidade === "São Paulo" && endereco.uf === "SP" }, 200);
     })
     .openapi(rotaModelos, async (c) => {
-      if (cache(c, CACHE_CURTO)) return c.body(null, 304);
-      return c.json(await dados.modelos(c.req.valid("query").veiculo), 200);
+      const dados = base();
+      const consulta = c.req.valid("query");
+      const { naoMudou: igual, chave } = condicional(c, dados, consulta);
+      if (igual) return c.body(null, 304);
+      return c.json(await lembrar(dados, chave, () => dados.modelos(consulta.veiculo)), 200);
     })
     .openapi(rotaRanking, async (c) => {
-      const { veiculo, tipo, limite } = c.req.valid("query");
-      if (cache(c, CACHE_CURTO)) return c.body(null, 304);
-      return c.json(await dados.ranking(veiculo, filtrosDaConsulta({ ...(tipo ? { tipo } : {}) }).tiposOcorrencia, limite), 200);
+      const dados = base();
+      const consulta = c.req.valid("query");
+      const { naoMudou: igual, chave } = condicional(c, dados, consulta);
+      if (igual) return c.body(null, 304);
+      const { veiculo, tipo, limite } = consulta;
+      return c.json(await lembrar(dados, chave, () => dados.ranking(veiculo, filtrosDaConsulta({ ...(tipo ? { tipo } : {}) }).tiposOcorrencia, limite)), 200);
     })
     .openapi(rotaModelo, async (c) => {
-      const { veiculo, familia } = c.req.valid("query");
-      const resposta = await dados.modelo(veiculo, familia);
+      const dados = base();
+      const consulta = c.req.valid("query");
+      const { naoMudou: igual, chave } = condicional(c, dados, consulta);
+      if (igual) return c.body(null, 304);
+      const resposta = await lembrar(dados, chave, () => dados.modelo(consulta.veiculo, consulta.familia));
       if (!resposta) return c.json({ erro: "modelo sem registros" }, 404);
-      if (cache(c, CACHE_CURTO)) return c.body(null, 304);
       return c.json(resposta, 200);
     })
     .openapi(rotaSobre, (c) => {
-      if (cache(c, CACHE_CURTO)) return c.body(null, 304);
+      const dados = base();
+      if (condicional(c, dados).naoMudou) return c.body(null, 304);
       return c.json(dados.sobre, 200);
     });
 
