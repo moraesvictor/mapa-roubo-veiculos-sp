@@ -7,9 +7,11 @@ export const CORES = {
   "superficie-destaque": "#212121",
   "superficie-nota": "#FFF2C7",
   "borda-padrao": "#CCCCCC",
+  "borda-controle": "#808080",
   "borda-forte": "#212121",
   foco: "#2F3B94",
   "marca-principal": "#2F3B94",
+  "marca-principal-hover": "#2D3783",
   "marca-suave": "#EEF0FA",
   "mapa-terreno": "#ECEAE4",
   "mapa-quadra": "#F8F7F4",
@@ -18,7 +20,9 @@ export const CORES = {
   "mapa-zona-contorno": "#212121",
 } as const;
 
-export const ESCALA_DO_MAPA = ["#E6E8F0", "#C5CADC", "#9AA2C2", "#6B759F", "#414A78"] as const;
+export const ESCALA_DO_MAPA = ["#B3BBD1", "#8E98B8", "#6A769E", "#485585", "#25366C"] as const;
+
+export const OPACIDADE_DAS_ZONAS = 0.6;
 
 export const ESPACOS = { 1: 4, 2: 8, 3: 12, 4: 16, 6: 24, 8: 32, 12: 48 } as const;
 

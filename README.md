@@ -36,6 +36,7 @@ pnpm dev
 | `pnpm test` | Runs every package's tests, including axe accessibility checks on the web app and on every catalog story |
 | `pnpm typecheck` | Type-checks every package |
 | `pnpm build` | Builds every package |
+| `pnpm --filter @mapa/core contraste` | Checks WCAG 2.2 contrast of every colour pair in use and the map scale under protanopia, deuteranopia, tritanopia and achromatopsia; writes [docs/acessibilidade/cores.md](docs/acessibilidade/cores.md) and exits 1 on any failure (the same checks run in `pnpm test`) |
 | `pnpm --filter @mapa/web catalogo` | Component catalog (Storybook) at http://localhost:6006, with the accessibility panel (axe) on every story |
 | `pnpm --filter @mapa/web catalogo:build` | Builds the static catalog into `apps/web/storybook-static/` |
 | `pnpm --filter @mapa/pipeline baixar` | Downloads the last 3 years of SSP-SP spreadsheets from the official index into `data/raw/` (skips unchanged files by ETag) |

@@ -8,7 +8,7 @@
   font: var(--texto-rotulo-chip);
   color: var(--cor-texto-principal);
   background: var(--cor-superficie-padrao);
-  border: 1px solid var(--cor-borda-padrao);
+  border: 1px solid var(--cor-borda-controle);
   border-radius: var(--raio-chip);
   cursor: pointer;
   white-space: nowrap;
