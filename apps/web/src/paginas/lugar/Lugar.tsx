@@ -1,4 +1,4 @@
-import { chipsAtivos, consultaDosFiltros, descreverFiltros, nomeDoModelo, pertoDe, TIPOS_VEICULO, RespostaArea, RespostaGeometria, RespostaRua, RespostaZonas, type Filtros, type RespostaGeometria as Geometria } from "@mapa/core";
+import { chipsAtivos, consultaDosFiltros, descreverFiltros, nomeDoModelo, pertoDe, TIPOS_VEICULO, RespostaArea, RespostaGeometria, RespostaRua, RespostaZonas, type Filtros } from "@mapa/core";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Botao } from "../../componentes/Botao.tsx";
@@ -53,21 +53,10 @@ function useAviso(): [string | null, (texto: string) => void] {
   return [aviso, setAviso];
 }
 
-function areaMaisPerto(geometria: Geometria, lon: number, lat: number): string | null {
-  let melhor: string | null = null;
-  let distancia = Infinity;
-  for (const f of geometria.features) {
-    const anel = f.geometry.coordinates[0] ?? [];
-    const [x, y] = anel.reduce(([a, b], [lo, la]) => [a + lo / anel.length, b + la / anel.length], [0, 0]);
-    const d = ((x - lon) * Math.cos((lat * Math.PI) / 180)) ** 2 + (y - lat) ** 2;
-    if (d < distancia) [distancia, melhor] = [d, f.id];
-  }
-  return Math.sqrt(distancia) * 111 <= 2 ? melhor : null;
-}
-
 export function Lugar() {
   const { filtros, modelo, consulta, area, atualizar } = useFiltros();
-  const { search } = useLocation();
+  const { search, state } = useLocation();
+  const aproximarDaLocalizacao = (state as { aproximar?: boolean } | null)?.aproximar === true;
   const [params] = useSearchParams();
   const navegar = useNavigate();
   const local = params.get("local");
@@ -88,28 +77,6 @@ export function Lugar() {
   useEffect(() => {
     document.title = "Onde e quando há mais registros · Ocorrências de veículos em SP";
   }, []);
-
-  const pedirLocalizacao = params.get("minhaLocalizacao") === "1";
-  const geometriaPronta = geometria?.estado === "pronto" ? geometria.dados : null;
-  useEffect(() => {
-    if (!pedirLocalizacao || !geometriaPronta) return;
-    const semPedido = new URLSearchParams(search);
-    semPedido.delete("minhaLocalizacao");
-    const seguir = (area: string | null, mensagem?: string) => {
-      if (area) semPedido.set("area", area);
-      navegar(`/lugar?${semPedido.toString()}`, { replace: true });
-      if (mensagem) avisar(mensagem);
-    };
-    if (!("geolocation" in navigator)) return seguir(null, "Seu navegador não informa a localização.");
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const area = areaMaisPerto(geometriaPronta, coords.longitude, coords.latitude);
-        seguir(area, area ? undefined : "Não há áreas com registros perto de você, ou você está fora de São Paulo.");
-      },
-      () => seguir(null, "Não deu pra usar sua localização."),
-      { enableHighAccuracy: false, maximumAge: 300_000, timeout: 10_000 },
-    );
-  }, [pedirLocalizacao, geometriaPronta, search, navegar, avisar]);
 
   const paraBusca = consulta ? `/lugar/busca?${consulta}` : "/lugar/busca";
   const limparLocal = () => navegar(consulta ? `/lugar?${consulta}` : "/lugar");
@@ -180,7 +147,7 @@ export function Lugar() {
           </div>
         ) : geometria?.estado === "pronto" ? (
           <Suspense fallback={<div className={estilos.carregandoMapa}>Carregando mapa…</div>}>
-            <MapaDeZonas geometria={geometria.dados} zonas={zonas?.dados} selecionada={area} aproximar={Boolean(local) || pedirLocalizacao} aoSelecionar={(h3) => atualizar({ area: h3 })} />
+            <MapaDeZonas geometria={geometria.dados} zonas={zonas?.dados} selecionada={area} aproximar={Boolean(local) || aproximarDaLocalizacao} aoSelecionar={(h3) => atualizar({ area: h3 })} />
           </Suspense>
         ) : (
           <div className={estilos.carregandoMapa}>Carregando mapa…</div>
