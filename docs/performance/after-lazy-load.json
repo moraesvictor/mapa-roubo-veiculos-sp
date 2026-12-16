@@ -1,0 +1,969 @@
+{
+  "rotulo": "after-lazy-load",
+  "data": "2026-12-16T03:18:11.981Z",
+  "commit": "6c933f9",
+  "execucoesPorPagina": 5,
+  "relatorios": "after-lazy-load-2026-12-16T03-14-56-462Z",
+  "maquina": {
+    "cpu": "Intel(R) Core(TM) Ultra 7 268V",
+    "nucleos": 8,
+    "memoriaGb": 31,
+    "sistema": "Ubuntu 24.04.5 LTS (kernel 7.0.0-44-generic)",
+    "node": "v22.23.2",
+    "chrome": "Chrome/154.0.8037.97",
+    "lighthouse": "13.8.0"
+  },
+  "perfil": {
+    "dispositivo": "Moto G Power (Lighthouse mobile default)",
+    "tela": {
+      "mobile": true,
+      "width": 412,
+      "height": 823,
+      "deviceScaleFactor": 1.75,
+      "disabled": false
+    },
+    "rede": {
+      "rttMs": 150,
+      "throughputKbps": 1638.4,
+      "requestLatencyMs": 562.5,
+      "downloadThroughputKbps": 1474.5600000000002,
+      "uploadThroughputKbps": 675,
+      "cpuSlowdownMultiplier": 4
+    }
+  },
+  "bundle": {
+    "chunks": [
+      {
+        "arquivo": "assets/MapaDeZonas-CM_BQZur.js",
+        "tipo": "js",
+        "inicial": false,
+        "bruto": 1064221,
+        "gzip": 291661,
+        "brotli": 239410
+      },
+      {
+        "arquivo": "assets/maplibre-gl-worker-BZdkatZW.mjs",
+        "tipo": "js",
+        "inicial": false,
+        "bruto": 550754,
+        "gzip": 158020,
+        "brotli": 130006
+      },
+      {
+        "arquivo": "assets/index-BYJetAVI.js",
+        "tipo": "js",
+        "inicial": true,
+        "bruto": 481571,
+        "gzip": 146688,
+        "brotli": 127020
+      },
+      {
+        "arquivo": "assets/MapaDeZonas-BedqS_8c.css",
+        "tipo": "css",
+        "inicial": false,
+        "bruto": 74004,
+        "gzip": 10784,
+        "brotli": 8852
+      },
+      {
+        "arquivo": "assets/index-CsnCsfjq.css",
+        "tipo": "css",
+        "inicial": true,
+        "bruto": 33144,
+        "gzip": 6229,
+        "brotli": 5565
+      }
+    ],
+    "total": {
+      "js": {
+        "bruto": 2096546,
+        "gzip": 596369,
+        "brotli": 496436
+      },
+      "css": {
+        "bruto": 107148,
+        "gzip": 17013,
+        "brotli": 14417
+      }
+    },
+    "inicial": {
+      "js": {
+        "bruto": 481571,
+        "gzip": 146688,
+        "brotli": 127020
+      },
+      "css": {
+        "bruto": 33144,
+        "gzip": 6229,
+        "brotli": 5565
+      }
+    }
+  },
+  "paginas": [
+    {
+      "pagina": "/",
+      "categorias": {
+        "performance": {
+          "mediana": 99,
+          "min": 99,
+          "max": 100,
+          "amostras": [
+            100,
+            99,
+            99,
+            100,
+            99
+          ]
+        },
+        "accessibility": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "best-practices": {
+          "mediana": 100,
+          "min": 96,
+          "max": 100,
+          "amostras": [
+            96,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "seo": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        }
+      },
+      "metricas": {
+        "lcp": {
+          "mediana": 1564.2793,
+          "min": 752.5618,
+          "max": 1574.8581,
+          "amostras": [
+            759.9105999999999,
+            1574.8581,
+            1569.6907,
+            752.5618,
+            1564.2793
+          ]
+        },
+        "tbt": {
+          "mediana": 1.5,
+          "min": 0,
+          "max": 15.5,
+          "amostras": [
+            0,
+            15.5,
+            9,
+            0,
+            1.5
+          ]
+        },
+        "cls": {
+          "mediana": 0,
+          "min": 0,
+          "max": 0,
+          "amostras": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "fcp": {
+          "mediana": 1564.2793,
+          "min": 752.5618,
+          "max": 1574.8581,
+          "amostras": [
+            759.9105999999999,
+            1574.8581,
+            1569.6907,
+            752.5618,
+            1564.2793
+          ]
+        },
+        "si": {
+          "mediana": 1564.2793,
+          "min": 752.5618,
+          "max": 1574.8581,
+          "amostras": [
+            1330.407993999522,
+            1574.8581,
+            1569.6907,
+            752.5618,
+            1564.2793
+          ]
+        }
+      },
+      "oportunidades": [
+        {
+          "id": "unused-javascript",
+          "titulo": "Reduce unused JavaScript",
+          "execucoes": 5,
+          "economiaMs": 300,
+          "economiaBytes": 79028
+        },
+        {
+          "id": "render-blocking-insight",
+          "titulo": "Render-blocking requests",
+          "execucoes": 5,
+          "economiaMs": 150,
+          "economiaBytes": 0
+        }
+      ],
+      "relatorios": [
+        "inicio-1.html",
+        "inicio-2.html",
+        "inicio-3.html",
+        "inicio-4.html",
+        "inicio-5.html"
+      ],
+      "representativa": "inicio-5.html"
+    },
+    {
+      "pagina": "/lugar",
+      "categorias": {
+        "performance": {
+          "mediana": 73,
+          "min": 64,
+          "max": 73,
+          "amostras": [
+            64,
+            73,
+            73,
+            73,
+            73
+          ]
+        },
+        "accessibility": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "best-practices": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "seo": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        }
+      },
+      "metricas": {
+        "lcp": {
+          "mediana": 1574.9569000000001,
+          "min": 1557.0594,
+          "max": 2724.2105,
+          "amostras": [
+            2724.2105,
+            1574.9569000000001,
+            1578.1770000000001,
+            1557.0594,
+            1562.8137000000002
+          ]
+        },
+        "tbt": {
+          "mediana": 1553.9999999999995,
+          "min": 1517.9999999999995,
+          "max": 1563.499999999999,
+          "amostras": [
+            1553.9999999999995,
+            1517.9999999999995,
+            1551.4999999999995,
+            1563.499999999999,
+            1561.0000000000005
+          ]
+        },
+        "cls": {
+          "mediana": 0.011469187841585692,
+          "min": 0.01146377904976754,
+          "max": 0.011469187841585692,
+          "amostras": [
+            0.01146377904976754,
+            0.011469187841585692,
+            0.011469187841585692,
+            0.011469187841585692,
+            0.011469187841585692
+          ]
+        },
+        "fcp": {
+          "mediana": 1574.9569000000001,
+          "min": 1557.0594,
+          "max": 2724.2105,
+          "amostras": [
+            2724.2105,
+            1574.9569000000001,
+            1578.1770000000001,
+            1557.0594,
+            1562.8137000000002
+          ]
+        },
+        "si": {
+          "mediana": 2286.47034258397,
+          "min": 2270.021576680013,
+          "max": 4287.692087270319,
+          "amostras": [
+            4287.692087270319,
+            2328.7446679669592,
+            2270.021576680013,
+            2286.47034258397,
+            2274.07507784443
+          ]
+        }
+      },
+      "mapaProntoLighthouseMs": {
+        "mediana": 1103.779,
+        "min": 1092.384,
+        "max": 2865.268,
+        "amostras": [
+          2865.268,
+          1103.779,
+          1101.367,
+          1092.384,
+          1107.718
+        ]
+      },
+      "oportunidades": [
+        {
+          "id": "mainthread-work-breakdown",
+          "titulo": "Minimize main-thread work",
+          "execucoes": 5,
+          "economiaMs": 1550,
+          "economiaBytes": 0
+        },
+        {
+          "id": "unused-javascript",
+          "titulo": "Reduce unused JavaScript",
+          "execucoes": 5,
+          "economiaMs": 300,
+          "economiaBytes": 196263
+        },
+        {
+          "id": "render-blocking-insight",
+          "titulo": "Render-blocking requests",
+          "execucoes": 5,
+          "economiaMs": 150,
+          "economiaBytes": 0
+        }
+      ],
+      "relatorios": [
+        "lugar-1.html",
+        "lugar-2.html",
+        "lugar-3.html",
+        "lugar-4.html",
+        "lugar-5.html"
+      ],
+      "mapaProntoMs": {
+        "mediana": 9824,
+        "min": 9778,
+        "max": 9869,
+        "amostras": [
+          9788,
+          9824,
+          9843,
+          9778,
+          9869
+        ]
+      },
+      "representativa": "lugar-2.html"
+    },
+    {
+      "pagina": "/lugar/tabela",
+      "categorias": {
+        "performance": {
+          "mediana": 99,
+          "min": 99,
+          "max": 100,
+          "amostras": [
+            99,
+            100,
+            99,
+            100,
+            99
+          ]
+        },
+        "accessibility": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "best-practices": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "seo": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        }
+      },
+      "metricas": {
+        "lcp": {
+          "mediana": 1560.3678,
+          "min": 750.9112,
+          "max": 1571.0411,
+          "amostras": [
+            1560.3678,
+            750.9112,
+            1562.0663,
+            1544.1254,
+            1571.0411
+          ]
+        },
+        "tbt": {
+          "mediana": 4.5,
+          "min": 0,
+          "max": 10,
+          "amostras": [
+            4.5,
+            0,
+            5.5,
+            0,
+            10
+          ]
+        },
+        "cls": {
+          "mediana": 0.009975254457159802,
+          "min": 0.009536781733768164,
+          "max": 0.009975254457159802,
+          "amostras": [
+            0.009975254457159802,
+            0.009975254457159802,
+            0.009975254457159802,
+            0.009975254457159802,
+            0.009536781733768164
+          ]
+        },
+        "fcp": {
+          "mediana": 1560.3678,
+          "min": 750.9112,
+          "max": 1571.0411,
+          "amostras": [
+            1560.3678,
+            750.9112,
+            1562.0663,
+            1544.1254,
+            1571.0411
+          ]
+        },
+        "si": {
+          "mediana": 1560.3678,
+          "min": 750.9112,
+          "max": 1571.0411,
+          "amostras": [
+            1560.3678,
+            750.9112,
+            1562.0663,
+            1544.1254,
+            1571.0411
+          ]
+        }
+      },
+      "oportunidades": [
+        {
+          "id": "unused-javascript",
+          "titulo": "Reduce unused JavaScript",
+          "execucoes": 5,
+          "economiaMs": 300,
+          "economiaBytes": 77471
+        },
+        {
+          "id": "render-blocking-insight",
+          "titulo": "Render-blocking requests",
+          "execucoes": 5,
+          "economiaMs": 150,
+          "economiaBytes": 0
+        }
+      ],
+      "relatorios": [
+        "lugar-tabela-1.html",
+        "lugar-tabela-2.html",
+        "lugar-tabela-3.html",
+        "lugar-tabela-4.html",
+        "lugar-tabela-5.html"
+      ],
+      "representativa": "lugar-tabela-1.html"
+    },
+    {
+      "pagina": "/meu-veiculo",
+      "categorias": {
+        "performance": {
+          "mediana": 99,
+          "min": 99,
+          "max": 99,
+          "amostras": [
+            99,
+            99,
+            99,
+            99,
+            99
+          ]
+        },
+        "accessibility": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "best-practices": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "seo": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        }
+      },
+      "metricas": {
+        "lcp": {
+          "mediana": 1564.9183,
+          "min": 1547.1274,
+          "max": 1570.9548,
+          "amostras": [
+            1548.3166,
+            1547.1274,
+            1564.9183,
+            1566.6158,
+            1570.9548
+          ]
+        },
+        "tbt": {
+          "mediana": 7,
+          "min": 0,
+          "max": 10,
+          "amostras": [
+            0,
+            0,
+            7,
+            7,
+            10
+          ]
+        },
+        "cls": {
+          "mediana": 0.00001408973471138855,
+          "min": 0.00001408973471138855,
+          "max": 0.00001408973471138855,
+          "amostras": [
+            0.00001408973471138855,
+            0.00001408973471138855,
+            0.00001408973471138855,
+            0.00001408973471138855,
+            0.00001408973471138855
+          ]
+        },
+        "fcp": {
+          "mediana": 1564.9183,
+          "min": 1547.1274,
+          "max": 1570.9548,
+          "amostras": [
+            1548.3166,
+            1547.1274,
+            1564.9183,
+            1566.6158,
+            1570.9548
+          ]
+        },
+        "si": {
+          "mediana": 1564.9183,
+          "min": 1547.1274,
+          "max": 1570.9548,
+          "amostras": [
+            1548.3166,
+            1547.1274,
+            1564.9183,
+            1566.6158,
+            1570.9548
+          ]
+        }
+      },
+      "oportunidades": [
+        {
+          "id": "unused-javascript",
+          "titulo": "Reduce unused JavaScript",
+          "execucoes": 5,
+          "economiaMs": 300,
+          "economiaBytes": 77427
+        },
+        {
+          "id": "render-blocking-insight",
+          "titulo": "Render-blocking requests",
+          "execucoes": 5,
+          "economiaMs": 150,
+          "economiaBytes": 0
+        }
+      ],
+      "relatorios": [
+        "meu-veiculo-1.html",
+        "meu-veiculo-2.html",
+        "meu-veiculo-3.html",
+        "meu-veiculo-4.html",
+        "meu-veiculo-5.html"
+      ],
+      "representativa": "meu-veiculo-3.html"
+    },
+    {
+      "pagina": "/ranking",
+      "categorias": {
+        "performance": {
+          "mediana": 99,
+          "min": 99,
+          "max": 100,
+          "amostras": [
+            100,
+            99,
+            99,
+            100,
+            99
+          ]
+        },
+        "accessibility": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "best-practices": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "seo": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        }
+      },
+      "metricas": {
+        "lcp": {
+          "mediana": 1548.2919,
+          "min": 751.413,
+          "max": 1561.1708,
+          "amostras": [
+            1542.2806,
+            1548.2919,
+            1560.2147,
+            751.413,
+            1561.1708
+          ]
+        },
+        "tbt": {
+          "mediana": 0,
+          "min": 0,
+          "max": 5,
+          "amostras": [
+            0,
+            0,
+            4.5,
+            0,
+            5
+          ]
+        },
+        "cls": {
+          "mediana": 0.003400206181083616,
+          "min": 0.003202693453441701,
+          "max": 0.003400206181083616,
+          "amostras": [
+            0.003202693453441701,
+            0.003400206181083616,
+            0.003400206181083616,
+            0.003400206181083616,
+            0.003400206181083616
+          ]
+        },
+        "fcp": {
+          "mediana": 1548.2919,
+          "min": 751.413,
+          "max": 1561.1708,
+          "amostras": [
+            1542.2806,
+            1548.2919,
+            1560.2147,
+            751.413,
+            1561.1708
+          ]
+        },
+        "si": {
+          "mediana": 1548.2919,
+          "min": 751.413,
+          "max": 1561.1708,
+          "amostras": [
+            1542.2806,
+            1548.2919,
+            1560.2147,
+            751.413,
+            1561.1708
+          ]
+        }
+      },
+      "oportunidades": [
+        {
+          "id": "unused-javascript",
+          "titulo": "Reduce unused JavaScript",
+          "execucoes": 5,
+          "economiaMs": 300,
+          "economiaBytes": 77583
+        },
+        {
+          "id": "render-blocking-insight",
+          "titulo": "Render-blocking requests",
+          "execucoes": 5,
+          "economiaMs": 150,
+          "economiaBytes": 0
+        }
+      ],
+      "relatorios": [
+        "ranking-1.html",
+        "ranking-2.html",
+        "ranking-3.html",
+        "ranking-4.html",
+        "ranking-5.html"
+      ],
+      "representativa": "ranking-2.html"
+    },
+    {
+      "pagina": "/sobre",
+      "categorias": {
+        "performance": {
+          "mediana": 99,
+          "min": 99,
+          "max": 99,
+          "amostras": [
+            99,
+            99,
+            99,
+            99,
+            99
+          ]
+        },
+        "accessibility": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "best-practices": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        },
+        "seo": {
+          "mediana": 100,
+          "min": 100,
+          "max": 100,
+          "amostras": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        }
+      },
+      "metricas": {
+        "lcp": {
+          "mediana": 1951.3797,
+          "min": 1951.16565,
+          "max": 1951.7911500000002,
+          "amostras": [
+            1951.3797,
+            1951.7911500000002,
+            1951.16565,
+            1951.7163000000003,
+            1951.3022999999998
+          ]
+        },
+        "tbt": {
+          "mediana": 0,
+          "min": 0,
+          "max": 11,
+          "amostras": [
+            3,
+            11,
+            0,
+            0,
+            0
+          ]
+        },
+        "cls": {
+          "mediana": 0,
+          "min": 0,
+          "max": 0,
+          "amostras": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "fcp": {
+          "mediana": 751.1442,
+          "min": 750.7771,
+          "max": 1562.1941,
+          "amostras": [
+            1553.9198,
+            1562.1941,
+            750.7771,
+            751.1442,
+            750.8681999999999
+          ]
+        },
+        "si": {
+          "mediana": 751.1442,
+          "min": 750.7771,
+          "max": 1562.1941,
+          "amostras": [
+            1553.9198,
+            1562.1941,
+            750.7771,
+            751.1442,
+            750.8681999999999
+          ]
+        }
+      },
+      "oportunidades": [
+        {
+          "id": "unused-javascript",
+          "titulo": "Reduce unused JavaScript",
+          "execucoes": 5,
+          "economiaMs": 450,
+          "economiaBytes": 76967
+        },
+        {
+          "id": "render-blocking-insight",
+          "titulo": "Render-blocking requests",
+          "execucoes": 5,
+          "economiaMs": 150,
+          "economiaBytes": 0
+        }
+      ],
+      "relatorios": [
+        "sobre-1.html",
+        "sobre-2.html",
+        "sobre-3.html",
+        "sobre-4.html",
+        "sobre-5.html"
+      ],
+      "representativa": "sobre-1.html"
+    }
+  ]
+}
