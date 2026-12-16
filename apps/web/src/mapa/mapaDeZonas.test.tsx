@@ -18,6 +18,7 @@ vi.mock("maplibre-gl", () => {
     canvas = document.createElement("canvas");
     container: HTMLElement;
     estados = new Map<string, Record<string, unknown>>();
+    destaques: { properties: { h3: string; papel: string } }[] = [];
     dentro = true;
     centro = { ...inicio };
     easeTo = vi.fn();
@@ -55,6 +56,9 @@ vi.mock("maplibre-gl", () => {
     getBounds() {
       return { contains: () => this.dentro };
     }
+    getSource() {
+      return { setData: ({ features }: { features: MapaFalso["destaques"] }) => (this.destaques = features) };
+    }
     getFeatureState({ id }: { id: string }) {
       return this.estados.get(id) ?? {};
     }
@@ -67,13 +71,15 @@ vi.mock("maplibre-gl", () => {
 
 interface MapaFalso {
   estados: Map<string, Record<string, unknown>>;
+  destaques: { properties: { h3: string; papel: string } }[];
   dentro: boolean;
   easeTo: ReturnType<typeof vi.fn>;
   zoomIn: ReturnType<typeof vi.fn>;
   zoomOut: ReturnType<typeof vi.fn>;
 }
 const ultimoMapa = () => mapas.at(-1) as MapaFalso;
-const comCursor = () => [...ultimoMapa().estados].filter(([, e]) => e["cursor"]).map(([id]) => id);
+const comPapel = (papel: string) => ultimoMapa().destaques.filter((f) => f.properties.papel === papel).map((f) => f.properties.h3);
+const comCursor = () => comPapel("cursor");
 
 const centro = latLngToCell(-23.55, -46.63, 8);
 const [latDoCentro, lonDoCentro] = cellToLatLng(centro);
@@ -153,6 +159,8 @@ describe("mapa pelo teclado", () => {
 
   it("começa pela área selecionada e, sem foco, esconde o cursor", async () => {
     renderizar({ selecionada: acima });
+    expect(comPapel("selecao")).toEqual([acima]);
+    expect(comCursor()).toEqual([]);
     act(() => mapa().focus());
     expect(comCursor()).toEqual([acima]);
     expect(anuncio()).toContain("Área com 12 ocorrências, zona de concentração, selecionada.");

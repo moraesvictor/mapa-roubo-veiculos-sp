@@ -2,6 +2,38 @@
 
 Measured on 2026-12-15 (commit `7e40fb4`) **before any performance work**, so later changes can be compared against it with the same script. Raw numbers: [`baseline.json`](baseline.json).
 
+## Map loading and main-thread work (2026-12-16)
+
+Card "Lazy load do mapa e code splitting por rota". Both sides measured the same day with `pnpm medir` (same method and machine as below): "before" is `main` at `44be573` ([`before-lazy-load.json`](before-lazy-load.json)), "after" is this change ([`after-lazy-load.json`](after-lazy-load.json)). The baseline below (`7e40fb4`, 2026-12-15) is kept as is.
+
+What changed:
+
+- The selection and keyboard-cursor outlines (four line layers) used to run over all 1,186 hexagons with feature-state opacity, so every outline was tessellated and drawn four extra times at opacity 0. They now read a small geojson source that only holds the selected and focused areas.
+- The MapLibre chunk starts downloading right after the map page first renders, in parallel with the API calls, instead of after the geometry response. The shell (search, filters, summary, legend, "Ver como tabela") is on screen while the map code is still downloading; the map was already a separate chunk.
+- Route-level code splitting of the small pages was tried and dropped: it saved 4.6 KiB (Brotli) of initial JS and cost about 0.8 s of LCP on every lazy page (`/lugar/tabela`, `/meu-veiculo`, `/ranking`, `/sobre` went from 1.56 s to 2.35 s, Performance 99 → 97) because of the extra request after the entry chunk.
+
+| `/lugar` | Before (`44be573`) | After (`6c933f9`) |
+| --- | --- | --- |
+| Performance | 70 (69–72) | 73 (64–73) |
+| TBT | 4100 ms (1702 ms–5610 ms) | 1554 ms (1518 ms–1563 ms) |
+| LCP | 1.58 s (0.76 s–1.66 s) | 1.57 s (1.56 s–2.72 s) |
+| FCP | 1.58 s (0.76 s–1.66 s) | 1.57 s (1.56 s–2.72 s) |
+| Speed Index | 2.69 s (2.29 s–3.25 s) | 2.29 s (2.27 s–4.29 s) |
+| Map ready (applied slow 4G + 4× CPU) | 10.52 s (10.49 s–10.59 s) | 9.82 s (9.78 s–9.87 s) |
+| JS, initial (Brotli) | 124.0 KiB | 124.0 KiB |
+
+Other pages (before → after):
+
+| Page | Performance | LCP | TBT |
+| --- | --- | --- | --- |
+| `/` | 100 (99–100) → 99 (99–100) | 0.76 s (0.75 s–1.58 s) → 1.56 s (0.75 s–1.57 s) | 0 ms (0 ms–12 ms) → 2 ms (0 ms–16 ms) |
+| `/lugar/tabela` | 99 (99–100) → 99 (99–100) | 1.56 s (0.75 s–1.57 s) → 1.56 s (0.75 s–1.57 s) | 5 ms (0 ms–9 ms) → 4 ms (0 ms–10 ms) |
+| `/meu-veiculo` | 99 (99–100) → 99 (99–99) | 1.55 s (0.75 s–1.57 s) → 1.56 s (1.55 s–1.57 s) | 0 ms (0 ms–8 ms) → 7 ms (0 ms–10 ms) |
+| `/ranking` | 99 (99–100) → 99 (99–100) | 1.56 s (0.75 s–1.56 s) → 1.55 s (0.75 s–1.56 s) | 6 ms (0 ms–6 ms) → 0 ms (0 ms–5 ms) |
+| `/sobre` | 99 (99–99) → 99 (99–99) | 1.95 s (1.95 s–1.95 s) → 1.95 s (1.95 s–1.95 s) | 7 ms (0 ms–20 ms) → 0 ms (0 ms–11 ms) |
+
+The `/lugar` TBT before is bimodal (samples 1.7–5.6 s); after it is stable around 1.55 s. The remaining long tasks are MapLibre's first render of the base map and zones, which in headless Chrome runs on software WebGL. LCP/FCP values of 0.75 s vs 1.56 s on the other pages are Lantern switching between two estimates from run to run, not a change.
+
 ## How to reproduce
 
 ```bash
