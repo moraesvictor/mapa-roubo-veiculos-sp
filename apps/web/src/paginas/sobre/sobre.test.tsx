@@ -12,7 +12,7 @@ const sobre = {
   processadoEm: "2026-10-12T14:03:00.000Z",
   versaoDoPipeline: "0.4.0",
   ocorrencias: 61234,
-  foraDoMapa: { total: 3410, semCoordenada: 2100, vedadas: 870, lotes: 512 },
+  foraDoMapa: { total: 3410, semCoordenada: 2100, vedadas: 870, lotes: 512, pontoGenerico: 0 },
   periodo: { calculado: 58000, rotuloDaSsp: 2900, horaIncerta: 334 },
   modeloNaoIdentificado: 1215,
 };
@@ -80,7 +80,7 @@ describe("Sobre os dados", () => {
   });
 
   it("avisa quando ainda não há dados", async () => {
-    resposta = () => new Response(JSON.stringify({ ...sobre, ocorrencias: 0, foraDoMapa: { total: 0, semCoordenada: 0, vedadas: 0, lotes: 0 } }), { status: 200 });
+    resposta = () => new Response(JSON.stringify({ ...sobre, ocorrencias: 0, foraDoMapa: { total: 0, semCoordenada: 0, vedadas: 0, lotes: 0, pontoGenerico: 0 } }), { status: 200 });
     render(<App caminhoInicial="/sobre" />);
     expect(await screen.findByText(/Ainda não há dados processados/)).toBeTruthy();
   });

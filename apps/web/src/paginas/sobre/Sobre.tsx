@@ -32,7 +32,7 @@ function TextoDaFonte({ fonte }: { fonte: string }) {
 function Conteudo({ dados }: { dados: RespostaSobre }) {
   const { foraDoMapa, periodo } = dados;
   const noMapa = dados.ocorrencias - foraDoMapa.total;
-  const somaDosMotivos = foraDoMapa.semCoordenada + foraDoMapa.vedadas + foraDoMapa.lotes;
+  const somaDosMotivos = foraDoMapa.semCoordenada + foraDoMapa.vedadas + foraDoMapa.lotes + foraDoMapa.pontoGenerico;
 
   return (
     <>
@@ -98,6 +98,12 @@ function Conteudo({ dados }: { dados: RespostaSobre }) {
               </th>
               <td>{numero(foraDoMapa.lotes)}</td>
             </tr>
+            <tr>
+              <th scope="row" className={estilos.recuo}>
+                Ponto genérico em rua ou rodovia longa
+              </th>
+              <td>{numero(foraDoMapa.pontoGenerico)}</td>
+            </tr>
           </tbody>
         </table>
         {somaDosMotivos > foraDoMapa.total && <p className={estilos.nota}>Um mesmo registro pode ter mais de um motivo, por isso a soma dos motivos passa do total fora do mapa.</p>}
@@ -116,6 +122,22 @@ function Conteudo({ dados }: { dados: RespostaSobre }) {
         <ul className={estilos.lista}>
           <li>
             <Icone nome="fechar" tamanho={20} /> Ficam fora do mapa, das zonas de concentração e da consulta por rua.
+          </li>
+          <li>
+            <Icone nome="check" tamanho={20} /> Continuam no ranking de modelos e nos totais.
+          </li>
+        </ul>
+      </section>
+
+      <section className={estilos.bloco} aria-labelledby="sobre-ponto-generico">
+        <h2 id="sobre-ponto-generico">Ponto genérico em rua ou rodovia longa</h2>
+        <p>
+          Às vezes a SSP põe no mesmo ponto registros com números muito distantes da mesma via, como o km 17 e o km 26 de uma rodovia. Esse ponto representa a via inteira, não o lugar do registro. Quando os números no mesmo ponto ficam a mais de 2 km um do outro, o registro sai do mapa.
+          Nesta atualização, {numero(foraDoMapa.pontoGenerico)} {foraDoMapa.pontoGenerico === 1 ? "registro entrou" : "registros entraram"} nessa regra.
+        </p>
+        <ul className={estilos.lista}>
+          <li>
+            <Icone nome="fechar" tamanho={20} /> Ficam fora do mapa, das zonas de concentração e da contagem por trecho de rua.
           </li>
           <li>
             <Icone nome="check" tamanho={20} /> Continuam no ranking de modelos e nos totais.
