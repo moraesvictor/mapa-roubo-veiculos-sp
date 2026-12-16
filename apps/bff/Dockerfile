@@ -1,6 +1,11 @@
+# syntax=docker/dockerfile:1
+FROM node:22-slim AS baixar
+ARG DADOS_REPO=moraesvictor/mapa-dados
+COPY apps/bff/baixar-dados.ts /baixar-dados.ts
+RUN --mount=type=secret,id=github_token_dados,required=true node /baixar-dados.ts
+
 FROM scratch AS dados
-ARG DADOS_URL=https://github.com/moraesvictor/mapa-roubo-veiculos-sp/releases/latest/download/mapa.duckdb
-ADD ${DADOS_URL} /mapa.duckdb
+COPY --from=baixar /mapa.duckdb /mapa.duckdb
 
 FROM node:22-slim AS dependencias
 WORKDIR /app

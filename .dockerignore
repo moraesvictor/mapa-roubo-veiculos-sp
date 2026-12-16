@@ -3,8 +3,10 @@
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
 !apps/bff/package.json
+!apps/bff/baixar-dados.ts
 !apps/bff/src/**
 !packages/core/package.json
 !packages/core/src/**
 **/*.test.ts
 apps/bff/src/teste
+github_token_dados
