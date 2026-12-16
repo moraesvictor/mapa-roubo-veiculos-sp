@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { variaveisCss } from "@mapa/core";
@@ -12,8 +13,30 @@ function tokens(): Plugin {
   };
 }
 
+const lerDoCloudflare = (arquivo: string) => readFileSync(new URL(`./cloudflare/${arquivo}`, import.meta.url), "utf8");
+
+function origemDaApi(api: string | undefined): string | null {
+  return api && /^https?:\/\//.test(api) ? new URL(api).origin : null;
+}
+
+function cloudflare(): Plugin {
+  let api: string | undefined;
+  return {
+    name: "cloudflare",
+    apply: "build",
+    configResolved: (config) => {
+      api = config.env["VITE_API"] as string | undefined;
+    },
+    generateBundle() {
+      const origem = origemDaApi(api);
+      this.emitFile({ type: "asset", fileName: "_headers", source: lerDoCloudflare("_headers").replace(" %ORIGEM_DA_API%", origem ? ` ${origem}` : "") });
+      this.emitFile({ type: "asset", fileName: "robots.txt", source: lerDoCloudflare("robots.txt") });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tokens()],
+  plugins: [react(), tokens(), cloudflare()],
   publicDir: new URL("../../data/tmp/pipeline/publico", import.meta.url).pathname,
   server: {
     proxy: {
