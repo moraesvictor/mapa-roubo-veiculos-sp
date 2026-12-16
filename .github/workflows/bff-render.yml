@@ -1,8 +1,7 @@
 name: BFF no Render
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: read
