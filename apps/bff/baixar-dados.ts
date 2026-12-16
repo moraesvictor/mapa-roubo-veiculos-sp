@@ -8,7 +8,7 @@ const resposta = await fetch(`https://api.github.com/repos/${repositorio}/releas
   headers: { ...cabecalhos, accept: "application/vnd.github+json" },
 });
 if (!resposta.ok) throw new Error(`release mais recente de ${repositorio}: HTTP ${resposta.status}`);
-const release = await resposta.json();
+const release = (await resposta.json()) as { tag_name: string; assets?: { name: string; url: string; size: number }[] };
 const asset = release.assets?.find((a) => a.name === "mapa.duckdb");
 if (!asset) throw new Error(`release ${release.tag_name} sem o asset mapa.duckdb`);
 
