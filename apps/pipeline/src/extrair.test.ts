@@ -2,7 +2,7 @@ import { CAMPOS_PERMITIDOS } from "@mapa/core";
 import { describe, expect, it } from "vitest";
 import { colunasDesconhecidas, nomeCanonico } from "./colunas.ts";
 import { extrairOcorrencias, type Fonte } from "./extrair.ts";
-import { dataDoExcel, garantirListaDePermissao, horaDoExcel, ruaSemNumero, tipoDeLocal } from "./transformar.ts";
+import { dataDoExcel, EXTENSAO_MAXIMA_DO_PONTO_M, garantirListaDePermissao, horaDoExcel, metrosDoNumero, ruaSemNumero, tipoDeLocal } from "./transformar.ts";
 
 const SENSIVEIS = {
   PLACA_VEICULO: "QZX9Y87",
@@ -187,6 +187,70 @@ describe("lotes com local suspeito (D24)", () => {
   it("mesmo endereço em delegacias diferentes são grupos diferentes", async () => {
     const { metadados } = await extrairOcorrencias([fonte([...lote(12, 45659, 0), ...lote(12, 45659, 0, { NOME_DELEGACIA: "OUTRA" })])]);
     expect(metadados.lotes.grupos).toBe(0);
+  });
+});
+
+describe("ponto genérico em via longa", () => {
+  const em = (logradouro: string, numero: string, lat = "-23.5701", lon = "-46.6402") => linha({ LOGRADOURO: logradouro, NUMERO_LOGRADOURO: numero, LATITUDE: lat, LONGITUDE: lon });
+
+  it("número vira metros; em rodovia e marginal, número pequeno é km; zero e vazio não contam", () => {
+    expect(metrosDoNumero("AVENIDA SAPOPEMBA", "9500")).toBe(9500);
+    expect(metrosDoNumero("RODOVIA ANHANGUERA", "17")).toBe(17_000);
+    expect(metrosDoNumero("MARGINAL TIETE", "23200")).toBe(23_200);
+    expect(metrosDoNumero("RUA AUGUSTA", "1578A")).toBe(1578);
+    expect(metrosDoNumero("RUA AUGUSTA", "0")).toBeNull();
+    expect(metrosDoNumero("RUA AUGUSTA", "S/N")).toBeNull();
+    expect(metrosDoNumero("RUA AUGUSTA", "")).toBeNull();
+  });
+
+  it("mesmo ponto para números a mais de 2 km um do outro sai do mapa e da área, mas continua na rua e nos totais", async () => {
+    const { ocorrencias, metadados } = await extrairOcorrencias([fonte([em("AVENIDA SAPOPEMBA", "100"), em("AVENIDA SAPOPEMBA", "9500"), em("AVENIDA SAPOPEMBA", "4000"), em("AVENIDA SAPOPEMBA", "9500", "-23.6001", "-46.5101")])]);
+    expect(ocorrencias.map((o) => [o.rua, o.h3 !== null, o.local_confiavel])).toEqual([
+      ["AVENIDA SAPOPEMBA", false, true],
+      ["AVENIDA SAPOPEMBA", false, true],
+      ["AVENIDA SAPOPEMBA", false, true],
+      ["AVENIDA SAPOPEMBA", true, true],
+    ]);
+    expect(metadados.pontosGenericos).toEqual({ pontos: 1, registros: 3 });
+    expect(metadados.foraDoMapa).toBe(3);
+    expect(metadados.coordenada.valida).toBe(4);
+  });
+
+  it("até 2 km de numeração no mesmo ponto continua no mapa", async () => {
+    const { ocorrencias, metadados } = await extrairOcorrencias([fonte([em("RUA AUGUSTA", "100"), em("RUA AUGUSTA", String(100 + EXTENSAO_MAXIMA_DO_PONTO_M)), em("RUA AUGUSTA", "S/N")])]);
+    expect(ocorrencias.every((o) => o.h3 !== null)).toBe(true);
+    expect(metadados.pontosGenericos).toEqual({ pontos: 0, registros: 0 });
+  });
+
+  it("números distantes em pontos diferentes usam a própria coordenada", async () => {
+    const { ocorrencias } = await extrairOcorrencias([fonte([em("AVENIDA SAPOPEMBA", "100", "-23.5701", "-46.6402"), em("AVENIDA SAPOPEMBA", "9500", "-23.6001", "-46.5101")])]);
+    expect(ocorrencias.every((o) => o.h3 !== null)).toBe(true);
+  });
+
+  it("em rodovia, km diferentes no mesmo ponto saem do mapa; em rua comum, os mesmos números ficam", async () => {
+    const { ocorrencias } = await extrairOcorrencias([fonte([em("RODOVIA ANHANGUERA", "17"), em("RODOVIA ANHANGUERA", "21"), em("RUA DOS KM", "17"), em("RUA DOS KM", "21")])]);
+    expect(ocorrencias.map((o) => [o.rua, o.h3 !== null])).toEqual([
+      ["RODOVIA ANHANGUERA", false],
+      ["RODOVIA ANHANGUERA", false],
+      ["RUA DOS KM", true],
+      ["RUA DOS KM", true],
+    ]);
+  });
+
+  it("o mesmo ponto em ruas diferentes não se mistura", async () => {
+    const { ocorrencias } = await extrairOcorrencias([fonte([em("RUA A", "100"), em("RUA B", "9000")])]);
+    expect(ocorrencias.every((o) => o.h3 !== null)).toBe(true);
+  });
+
+  it("compara depois do ajuste ao índice OSM", async () => {
+    const { ocorrencias } = await extrairOcorrencias([fonte([em("AVENIDA SAPOPENBA", "100"), em("AVENIDA SAPOPEMBA", "9500")])], (rua) => rua.replace("SAPOPENBA", "SAPOPEMBA"));
+    expect(ocorrencias.every((o) => o.h3 === null)).toBe(true);
+  });
+
+  it("o número e o ponto não saem da extração", async () => {
+    const { ocorrencias, metadados } = await extrairOcorrencias([fonte([em("AVENIDA SAPOPEMBA", "1234"), em("AVENIDA SAPOPEMBA", "9876")])]);
+    const tudo = JSON.stringify({ ocorrencias, metadados });
+    for (const v of ["1234", "9876", "-23.5701", "-46.6402"]) expect(tudo).not.toContain(v);
   });
 });
 

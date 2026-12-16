@@ -74,6 +74,8 @@ export interface Extraido {
   chaveDoLocal: string | null;
   diaDoFato: number;
   coordenada: "valida" | "zerada" | "nao-numerica" | "fora-de-sp" | "vedada";
+  ponto: string | null;
+  numero: string;
 }
 
 export type Resultado = { ok: true; extraido: Extraido } | { ok: false; motivo: Motivo };
@@ -110,6 +112,7 @@ export function extrair(c: Campos, vistos: Set<string>): Resultado {
           : "fora-de-sp";
 
   const rua = ruaSemNumero(logradouro);
+  const numero = normalizar(c.get("NUMERO_LOGRADOURO") ?? "");
   return {
     ok: true,
     extraido: {
@@ -126,9 +129,11 @@ export function extrair(c: Campos, vistos: Set<string>): Resultado {
         tipo_local: tipoDeLocal(c.get("DESCR_TIPOLOCAL")),
         rua,
       },
-      chaveDoLocal: rua ? `${rua}|${normalizar(c.get("NUMERO_LOGRADOURO") ?? "")}|${normalizar(c.get("NOME_DELEGACIA") ?? "")}` : null,
+      chaveDoLocal: rua ? `${rua}|${numero}|${normalizar(c.get("NOME_DELEGACIA") ?? "")}` : null,
       diaDoFato: Date.parse(`${data}T00:00:00Z`) / DIA_MS,
       coordenada,
+      ponto: coordenada === "valida" ? `${lat}|${lon}` : null,
+      numero,
     },
   };
 }
@@ -159,8 +164,37 @@ export function detectarLotes(extraidos: readonly Extraido[]): Map<string, numbe
   return lotes;
 }
 
-export function projetar(e: Extraido, lotes: ReadonlyMap<string, number>): Ocorrencia {
+export const VIA_EXPRESSA = /^(RODOVIA|ROD\.?|MARGINAL|AVENIDA MARGINAL|VIA MARGINAL)\b|\b(SP|BR)[ -]?\d{2,3}\b/;
+
+export const EXTENSAO_MAXIMA_DO_PONTO_M = 2000;
+
+export function metrosDoNumero(rua: string, numero: string): number | null {
+  const n = Number(/^\d+/.exec(numero)?.[0] ?? Number.NaN);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return VIA_EXPRESSA.test(rua) && n < 1000 ? n * 1000 : n;
+}
+
+export const chaveDoPonto = (e: Extraido) => (e.ponto && e.ocorrencia.rua ? `${e.ocorrencia.rua}|${e.ponto}` : null);
+
+export function detectarPontosGenericos(extraidos: readonly Extraido[], extensaoMaxima = EXTENSAO_MAXIMA_DO_PONTO_M): Map<string, number> {
+  const pontos = new Map<string, { registros: number; menor: number; maior: number }>();
+  for (const e of extraidos) {
+    const chave = chaveDoPonto(e);
+    if (!chave) continue;
+    const p = pontos.get(chave) ?? { registros: 0, menor: Infinity, maior: -Infinity };
+    p.registros++;
+    const m = metrosDoNumero(e.ocorrencia.rua ?? "", e.numero);
+    if (m !== null) [p.menor, p.maior] = [Math.min(p.menor, m), Math.max(p.maior, m)];
+    pontos.set(chave, p);
+  }
+  const genericos = new Map<string, number>();
+  for (const [chave, p] of pontos) if (p.maior - p.menor > extensaoMaxima) genericos.set(chave, p.registros);
+  return genericos;
+}
+
+export function projetar(e: Extraido, lotes: ReadonlyMap<string, number>, pontosGenericos: ReadonlySet<string> = new Set()): Ocorrencia {
   const o = e.ocorrencia;
+  const generico = pontosGenericos.has(chaveDoPonto(e) ?? "");
   const registro: Ocorrencia = {
     tipo: o.tipo,
     veiculo: o.veiculo,
@@ -170,7 +204,7 @@ export function projetar(e: Extraido, lotes: ReadonlyMap<string, number>): Ocorr
     periodo: o.periodo,
     periodo_origem: o.periodo_origem,
     hora: o.hora,
-    h3: o.h3,
+    h3: generico ? null : o.h3,
     tipo_local: o.tipo_local,
     rua: o.rua,
     local_confiavel: !(e.chaveDoLocal && lotes.has(e.chaveDoLocal)),

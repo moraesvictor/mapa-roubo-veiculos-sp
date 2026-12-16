@@ -1,6 +1,7 @@
-import { fatiaDe, simplificar, type Lugar } from "@mapa/core";
+import { fatiaDe, normalizarTexto, simplificar, type Lugar } from "@mapa/core";
 import { readFile } from "node:fs/promises";
-import { cellToLatLng, gridDisk, latLngToCell } from "h3-js";
+import { cellToLatLng, gridDisk, gridPathCells, latLngToCell } from "h3-js";
+import { VIA_EXPRESSA } from "./transformar.ts";
 
 export interface ElementoOsm {
   type: string;
@@ -8,18 +9,56 @@ export interface ElementoOsm {
   lat?: number;
   lon?: number;
   center?: { lat: number; lon: number };
+  bounds?: { minlat: number; minlon: number; maxlat: number; maxlon: number };
+  geometry?: ({ lat: number; lon: number } | null)[];
   tags: Record<string, string>;
 }
 
 const RESOLUCAO = 8;
 const arredondar = (v: number) => Math.round(v * 1e5) / 1e5;
-const posicao = (e: ElementoOsm) => (e.center ?? (e.lat !== undefined && e.lon !== undefined ? { lat: e.lat, lon: e.lon } : null));
+const posicao = (e: ElementoOsm) =>
+  e.center ??
+  (e.bounds ? { lat: (e.bounds.minlat + e.bounds.maxlat) / 2, lon: (e.bounds.minlon + e.bounds.maxlon) / 2 } : e.lat !== undefined && e.lon !== undefined ? { lat: e.lat, lon: e.lon } : null);
+
+function caminho(de: string, para: string): string[] {
+  try {
+    return gridPathCells(de, para);
+  } catch {
+    return [de, para];
+  }
+}
+
+export function celulasDaVia(via: ElementoOsm, resolucao = RESOLUCAO): string[] {
+  const vertices = (via.geometry ?? []).flatMap((v) => (v ? [latLngToCell(v.lat, v.lon, resolucao)] : []));
+  if (!vertices.length) {
+    const p = posicao(via);
+    return p ? [latLngToCell(p.lat, p.lon, resolucao)] : [];
+  }
+  const celulas = new Set<string>(vertices.slice(0, 1));
+  for (let i = 1; i < vertices.length; i++) for (const c of caminho(vertices[i - 1] ?? "", vertices[i] ?? "")) celulas.add(c);
+  return [...celulas];
+}
 
 function apelidos(tags: Record<string, string>): string[] {
   const nome = simplificar(tags["name"] ?? "");
   return ["alt_name", "official_name", "short_name", "old_name"]
     .flatMap((k) => tags[k]?.split(";").map((v) => v.trim()) ?? [])
     .filter((v) => v && simplificar(v) !== nome);
+}
+
+const PISTA = /\s*\((expressa|central|local|pista[^)]*)\)\s*$|\s+-\s+pista\b.*$/i;
+
+export function viaPrincipal(nome: string): string | null {
+  const base = nome.replace(PISTA, "").trim();
+  return base && VIA_EXPRESSA.test(normalizarTexto(base)) ? base : null;
+}
+
+export function nomesDaVia(tags: Record<string, string>): string[] {
+  const nome = tags["name"];
+  if (!nome) return [];
+  const principal = viaPrincipal(nome) ?? nome;
+  const outras = apelidos(tags).flatMap((a) => viaPrincipal(a) ?? []);
+  return [...new Map([principal, ...outras].map((n) => [simplificar(n), n])).values()];
 }
 
 function celulaMaisPerto(celulas: Iterable<string>, lat: number, lon: number): string {
@@ -52,21 +91,24 @@ export function construirLugares(ruas: readonly ElementoOsm[], areas: readonly E
     return melhor;
   };
 
-  const porNome = new Map<string, { nome: string; outros: Set<string>; pontos: { lat: number; lon: number; celula: string }[] }>();
+  const porNome = new Map<string, { nome: string; outros: Set<string>; pontos: { lat: number; lon: number; celulas: string[] }[] }>();
   for (const via of ruas) {
     const p = posicao(via);
-    const nome = via.tags["name"];
-    if (!p || !nome) continue;
-    const chave = simplificar(nome);
-    const grupo = porNome.get(chave) ?? { nome, outros: new Set<string>(), pontos: [] };
-    for (const a of apelidos(via.tags)) grupo.outros.add(a);
-    grupo.pontos.push({ ...p, celula: latLngToCell(p.lat, p.lon, RESOLUCAO) });
-    porNome.set(chave, grupo);
+    const nomes = nomesDaVia(via.tags);
+    if (!p || !nomes.length) continue;
+    const celulas = celulasDaVia(via);
+    for (const [i, nome] of nomes.entries()) {
+      const chave = simplificar(nome);
+      const grupo = porNome.get(chave) ?? { nome, outros: new Set<string>(), pontos: [] };
+      if (i === 0) for (const a of [via.tags["name"] ?? "", ...apelidos(via.tags)]) if (simplificar(a) !== chave) grupo.outros.add(a);
+      grupo.pontos.push({ ...p, celulas });
+      porNome.set(chave, grupo);
+    }
   }
 
   const lugares: Lugar[] = [];
   for (const { nome, outros, pontos } of porNome.values()) {
-    const celulas = new Set(pontos.map((p) => p.celula));
+    const celulas = new Set(pontos.flatMap((p) => p.celulas));
     const visitadas = new Set<string>();
     for (const inicio of celulas) {
       if (visitadas.has(inicio)) continue;
@@ -81,7 +123,7 @@ export function construirLugares(ruas: readonly ElementoOsm[], areas: readonly E
             fila.push(v);
           }
       }
-      const doComponente = pontos.filter((p) => componente.has(p.celula));
+      const doComponente = pontos.filter((p) => p.celulas.some((c) => componente.has(c)));
       const lat = doComponente.reduce((s, p) => s + p.lat, 0) / doComponente.length;
       const lon = doComponente.reduce((s, p) => s + p.lon, 0) / doComponente.length;
       lugares.push({

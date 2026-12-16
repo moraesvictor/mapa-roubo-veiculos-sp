@@ -144,6 +144,7 @@ describe("BFF", () => {
   it("sobre: metadados da release", async () => {
     const corpo = RespostaSobre.parse(await (await get("/v1/sobre")).json());
     expect(corpo.foraDoMapa.lotes).toBe(40);
+    expect(corpo.foraDoMapa.pontoGenerico).toBe(0);
     expect(corpo.fonte).toBe("teste");
   });
 

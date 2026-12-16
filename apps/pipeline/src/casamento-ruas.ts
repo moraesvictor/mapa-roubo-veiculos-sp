@@ -1,5 +1,6 @@
 import { normalizarTexto, palavras, simplificar, type Lugar } from "@mapa/core";
 import { gridDisk } from "h3-js";
+import { VIA_EXPRESSA } from "./transformar.ts";
 
 export const TIPOS_DE_VIA = [
   "RUA",
@@ -118,10 +119,8 @@ export function distanciaAte(a: string, b: string, limite: number): number {
 const TRUNCADO_NA_SSP = 40;
 const pareceCortado = (rua: string) => rua.length >= TRUNCADO_NA_SSP - 1 && rua.length <= TRUNCADO_NA_SSP;
 
-const RODOVIA = /^(RODOVIA|ROD\.?|MARGINAL|AVENIDA MARGINAL|VIA MARGINAL)\b|\b(SP|BR)[ -]?\d{2,3}\b/;
-
 export function motivoProvavel(rua: string, indice: IndiceDeRuas): { motivo: Motivo; sugestao?: string } {
-  if (RODOVIA.test(rua)) return { motivo: "rodovia-ou-marginal" };
+  if (VIA_EXPRESSA.test(rua)) return { motivo: "rodovia-ou-marginal" };
   const apelido = indice.apelidos.get(rua);
   if (apelido) return { motivo: "nome-alternativo-no-osm", sugestao: apelido };
   if (pareceCortado(rua)) {

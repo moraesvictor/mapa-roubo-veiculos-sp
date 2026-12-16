@@ -40,6 +40,7 @@ interface Extracao {
   foraDoMapa: number;
   coordenada: { vedada: number; "nao-numerica": number; zerada: number; "fora-de-sp": number };
   lotes: { registros: number };
+  pontosGenericos?: { registros: number };
   periodoOrigem: { calculado: number; ssp: number; horaIncerta: number };
   familias?: { modeloNaoIdentificado: number };
 }
@@ -232,6 +233,7 @@ export async function abrirDados(arquivo: string) {
       semCoordenada: extracao.coordenada["nao-numerica"] + extracao.coordenada.zerada + extracao.coordenada["fora-de-sp"],
       vedadas: extracao.coordenada.vedada,
       lotes: extracao.lotes.registros,
+      pontoGenerico: extracao.pontosGenericos?.registros ?? 0,
     },
     periodo: { calculado: extracao.periodoOrigem.calculado, rotuloDaSsp: extracao.periodoOrigem.ssp, horaIncerta: extracao.periodoOrigem.horaIncerta },
     modeloNaoIdentificado: extracao.familias?.modeloNaoIdentificado ?? 0,
