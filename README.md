@@ -126,7 +126,7 @@ pnpm dev
 - Web: http://localhost:5173
 - BFF readiness: http://localhost:3001/healthz (ready once `data/tmp/pipeline/mapa.duckdb` is open; set `DADOS` to use another file. Until then data routes answer 503 and the file is checked again every minute)
 - API docs (OpenAPI 3.1): http://localhost:3001/openapi.json
-- Metrics (Prometheus text format): http://localhost:3001/metrics
+- Metrics (Prometheus text format): http://localhost:3001/metrics (off in production unless `METRICS_TOKEN` is set; see [docs/bff/cache-e-resiliencia.md](docs/bff/cache-e-resiliencia.md))
 
 ### Scripts
 
