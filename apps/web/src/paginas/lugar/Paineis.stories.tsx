@@ -1,5 +1,6 @@
 import type { RespostaArea, RespostaZonas } from "@mapa/core";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ErroDaApi } from "../../dados/api.ts";
 import { DetalheDaArea, Legenda, Resumo, TotalDaRua } from "./Paineis.tsx";
 
 const janela = { atualizadoAte: "2026-09-30", desde: "2025-10-01" };
@@ -29,6 +30,14 @@ export const LegendaDoMapa: Historia = { render: () => <Legenda /> };
 export const ResumoCarregando: Historia = { render: () => <Resumo zonas={undefined} descricao="roubos e furtos de carros e motos nos últimos 12 meses" /> };
 
 export const ResumoPronto: Historia = { render: () => <Resumo zonas={zonas} descricao="roubos e furtos de carros e motos nos últimos 12 meses" /> };
+
+export const ResumoBaseCarregando: Historia = {
+  render: () => <Resumo zonas={undefined} erro={new ErroDaApi("indisponível", 503, 60)} descricao="roubos e furtos de carros e motos nos últimos 12 meses" />,
+};
+
+export const ResumoLimiteDeConsultas: Historia = {
+  render: () => <Resumo zonas={undefined} erro={new ErroDaApi("limite", 429, 42)} descricao="roubos e furtos de carros e motos nos últimos 12 meses" />,
+};
 
 export const ResumoPoucosRegistros: Historia = {
   render: () => <Resumo zonas={{ ...zonas, total: 150, poucosRegistros: true }} descricao="roubos de carro de madrugada nos últimos 12 meses" />,
