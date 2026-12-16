@@ -1,0 +1,22 @@
+name: BFF no Render
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  redeploy:
+    name: Rebuild do BFF com a base nova
+    runs-on: ubuntu-latest
+    env:
+      GANCHO: ${{ secrets.RENDER_DEPLOY_HOOK_BFF }}
+    steps:
+      - name: Chamar o deploy hook do Render
+        if: ${{ env.GANCHO != '' }}
+        run: curl --fail --silent --show-error --max-time 30 -X POST "$GANCHO" > /dev/null
+      - name: Sem deploy hook configurado
+        if: ${{ env.GANCHO == '' }}
+        run: echo "::notice::RENDER_DEPLOY_HOOK_BFF não configurado; faça Manual Deploy no painel do Render."

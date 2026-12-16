@@ -1,0 +1,10 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!apps/bff/package.json
+!apps/bff/src/**
+!packages/core/package.json
+!packages/core/src/**
+**/*.test.ts
+apps/bff/src/teste
