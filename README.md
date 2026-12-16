@@ -4,7 +4,9 @@
 
 An interactive map of car and motorcycle robberies and thefts in the city of São Paulo, built from the public open data of the São Paulo State Public Security Department (SSP-SP).
 
-> Work in progress. The map, the area detail, the table alternative, the model search and the ranking run locally; public hosting is on the roadmap.
+**Live demo: https://mapa-roubo-veiculos-sp.moraesvictorgk.workers.dev**
+
+> The API runs on a free plan that sleeps after 15 minutes without visits. The first visitor sees the map from a static copy, with a notice, while the API wakes up (about 1 minute).
 
 ![Map of São Paulo with significant concentration zones highlighted](docs/img/map.png)
 
@@ -97,6 +99,18 @@ flowchart LR
   core -.-> bff
   core -.-> web
 ```
+
+## Hosting
+
+Everything runs on free plans:
+
+| Part | Where | How it gets there |
+|---|---|---|
+| Web app + static copy of the map responses | Cloudflare Workers static assets | [`web-cloudflare.yml`](.github/workflows/web-cloudflare.yml) on every push to `main` that touches the front ([docs](docs/deploy/front-cloudflare.md)) |
+| BFF | Render free web service (Docker), `https://mapa-bff.onrender.com` | [`render.yaml`](render.yaml) Blueprint, auto-deploy after CI passes ([docs](docs/deploy/bff-render.md)) |
+| `mapa.duckdb` and the street search index | Release of a private data repository | Downloaded at build time with a read-only token; never served as a file |
+
+The database stays private because the app promises to hide counts below 5: only aggregated API responses leave it.
 
 ## Running locally
 
@@ -201,7 +215,6 @@ The cursor is a dashed dark outline with a white halo (not colour alone), the ma
 
 ## Roadmap
 
-- Host the web app and the BFF, with a static copy of the map responses as a fallback when the BFF is down ([spike](spikes/hosting/README.md)).
 - Run the pipeline on a monthly schedule instead of by hand.
 - Keep improving model family grouping and street matching, measured by the diagnostics.
 

@@ -1,0 +1,71 @@
+name: Front no Cloudflare
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/web/**
+      - packages/core/**
+      - scripts/copia-estatica/**
+      - pnpm-lock.yaml
+      - .github/workflows/web-cloudflare.yml
+  workflow_dispatch:
+
+concurrency:
+  group: web-cloudflare
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    name: Build e publicação do front
+    runs-on: ubuntu-latest
+    env:
+      DADOS_REPO: moraesvictor/mapa-dados
+      VITE_API: ${{ vars.VITE_API || 'https://mapa-bff.onrender.com' }}
+    steps:
+      - name: Conferir segredos
+        env:
+          DADOS_TOKEN: ${{ secrets.DADOS_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          falta=""
+          [ -n "$DADOS_TOKEN" ] || falta="$falta DADOS_TOKEN"
+          [ -n "$CLOUDFLARE_API_TOKEN" ] || falta="$falta CLOUDFLARE_API_TOKEN"
+          [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || falta="$falta CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$falta" ]; then
+            echo "::error::Segredos do Actions faltando:$falta (ver docs/deploy/front-cloudflare.md)"
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Baixar a base e o índice de busca do repo privado
+        env:
+          GH_TOKEN: ${{ secrets.DADOS_TOKEN }}
+        run: |
+          mkdir -p data/tmp/pipeline/publico
+          gh release download --repo "$DADOS_REPO" --pattern mapa.duckdb --pattern busca.tar.gz --dir "$RUNNER_TEMP/dados"
+          mv "$RUNNER_TEMP/dados/mapa.duckdb" data/tmp/pipeline/mapa.duckdb
+          tar -xzf "$RUNNER_TEMP/dados/busca.tar.gz" -C data/tmp/pipeline/publico
+          gh release view --repo "$DADOS_REPO" --json tagName -q '"release de dados: " + .tagName'
+      - run: pnpm copia
+      - run: pnpm --filter @mapa/web build
+      - name: Conferir que a base não vai junto
+        run: |
+          if find apps/web/dist \( -name '*.duckdb' -o -name '*.xlsx' -o -name '*.map' -o -name '.env*' \) | grep .; then
+            echo "::error::arquivo que não pode ser publicado no dist"
+            exit 1
+          fi
+      - name: Publicar
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: pnpm --filter @mapa/web cloudflare:publicar

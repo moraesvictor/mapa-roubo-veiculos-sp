@@ -4,7 +4,9 @@
 
 Mapa interativo de roubos e furtos de carros e motos na cidade de São Paulo, feito a partir dos dados abertos da Secretaria da Segurança Pública de São Paulo (SSP-SP).
 
-> Em construção. O mapa, o detalhe da área, a tabela alternativa, a busca de modelo e o ranking rodam localmente; a hospedagem pública está no roadmap.
+**Demo no ar: https://mapa-roubo-veiculos-sp.moraesvictorgk.workers.dev**
+
+> A API roda num plano grátis que dorme depois de 15 minutos sem visita. Quem chega primeiro vê o mapa por uma cópia estática, com um aviso, enquanto a API acorda (cerca de 1 minuto).
 
 ![Mapa de São Paulo com as zonas de concentração significativa destacadas](docs/img/map.png)
 
@@ -97,6 +99,18 @@ flowchart LR
   core -.-> bff
   core -.-> web
 ```
+
+## Hospedagem
+
+Tudo roda em plano grátis:
+
+| Parte | Onde | Como chega lá |
+|---|---|---|
+| Front + cópia estática das respostas do mapa | Cloudflare Workers (static assets) | [`web-cloudflare.yml`](.github/workflows/web-cloudflare.yml) a cada push na `main` que mexe no front ([doc](docs/deploy/front-cloudflare.md)) |
+| BFF | Web service grátis do Render (Docker), `https://mapa-bff.onrender.com` | Blueprint [`render.yaml`](render.yaml), deploy automático depois do CI passar ([doc](docs/deploy/bff-render.md)) |
+| `mapa.duckdb` e o índice de busca de ruas | Release de um repositório privado de dados | Baixados no build com um token só de leitura; nunca servidos como arquivo |
+
+A base fica privada porque o app promete esconder contagens abaixo de 5: só saem dela as respostas agregadas da API.
 
 ## Como rodar localmente
 
@@ -201,7 +215,6 @@ O cursor é um contorno escuro tracejado com halo branco (não só cor), o mapa 
 
 ## Roadmap
 
-- Hospedar o front e o BFF, com uma cópia estática das respostas do mapa para quando o BFF cair ([spike](spikes/hosting/README.md)).
 - Rodar o pipeline todo mês de forma agendada, em vez de manual.
 - Continuar melhorando o agrupamento de famílias de modelo e o casamento de ruas, medidos pelos diagnósticos.
 

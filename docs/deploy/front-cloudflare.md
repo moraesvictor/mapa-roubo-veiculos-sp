@@ -27,30 +27,36 @@ pnpm --filter @mapa/web cloudflare:local     # wrangler dev em http://127.0.0.1:
 
 `wrangler dev` aplica o `_headers` e o fallback de SPA como em produção.
 
-## O que o Victor faz
+## Publicação automática
 
-Nada disso foi feito neste PR: nenhuma conta, nenhum token, nenhuma publicação.
+O workflow [`web-cloudflare.yml`](../../.github/workflows/web-cloudflare.yml) roda a cada push na `main` que mexe em `apps/web`, `packages/core`, `scripts/copia-estatica` ou no lockfile, e também à mão (*Actions* → *Front no Cloudflare* → *Run workflow*), que é o caminho depois de um release novo de dados.
 
-1. **Criar a conta** em <https://dash.cloudflare.com/sign-up> (plano Free; não precisa de cartão nem de domínio).
-2. **Escolher o subdomínio `workers.dev`**: no painel, *Workers & Pages* → o subdomínio aparece na primeira vez. O site vai ficar em `https://mapa-roubo-veiculos-sp.<subdominio>.workers.dev`.
-3. **Primeira publicação, da sua máquina** (login pelo navegador, sem token):
-   ```bash
-   pnpm --filter @mapa/pipeline extrair && pnpm --filter @mapa/pipeline busca
-   pnpm copia
-   VITE_API=https://<servico-do-bff>.onrender.com pnpm build
-   pnpm --filter @mapa/web exec wrangler login
-   pnpm --filter @mapa/web cloudflare:publicar
-   ```
-4. **Token de API pra automatizar** (quando houver o workflow, ver "A decidir" no PR):
-   - Painel → *Manage account* → *Account API tokens* → *Create Token*.
-   - Modelo **Edit Cloudflare Workers**. Em *Account Resources*, só a sua conta; em *Zone Resources*, nenhuma zona (o site usa `workers.dev`). É o modelo que a doc do Cloudflare indica pro Wrangler; não acrescente outras permissões.
-   - Validade: 1 ano, com lembrete pra renovar. Se for usar só do GitHub, deixe sem filtro de IP (os IPs do Actions mudam).
-   - Copie o token na hora: ele só aparece uma vez.
-5. **Guardar no GitHub**: repositório → *Settings* → *Secrets and variables* → *Actions* → *New repository secret*:
-   - `CLOUDFLARE_API_TOKEN`: o token.
-   - `CLOUDFLARE_ACCOUNT_ID`: o ID da conta (aparece no painel da conta e em `pnpm --filter @mapa/web exec wrangler whoami` depois do login).
-   - Nunca colocar o token no repositório, em `.env` commitado ou em log.
-6. **Avisar quem cuida do BFF** com a URL final do front: o BFF precisa responder com `Access-Control-Allow-Origin` pra essa origem (hoje não tem CORS, porque o front chamava `/api` na mesma origem).
+1. Baixa `mapa.duckdb` e `busca.tar.gz` do release mais recente do repo privado `moraesvictor/mapa-dados`.
+2. Gera a cópia estática (`pnpm copia`) e faz o build com `VITE_API` (variável do repositório; sem ela, `https://mapa-bff.onrender.com`).
+3. Falha se aparecer `.duckdb`, planilha, sourcemap ou `.env` no `dist`.
+4. Publica com `wrangler deploy`.
+
+Um release novo de dados precisa levar os dois arquivos: `mapa.duckdb` e `busca.tar.gz` (o conteúdo de `data/tmp/pipeline/publico/busca`, gerado com `tar -czf busca.tar.gz -C data/tmp/pipeline/publico busca`).
+
+### Segredos (*Settings* → *Secrets and variables* → *Actions*)
+
+| Segredo | O que é |
+|---|---|
+| `DADOS_TOKEN` | Token fine-grained do GitHub, só o repo `mapa-dados`, *Contents: Read-only*. Pode ser o mesmo do secret file do Render. |
+| `CLOUDFLARE_API_TOKEN` | Token do Cloudflare com o modelo **Edit Cloudflare Workers**, só a sua conta e nenhuma zona. Sem filtro de IP (os IPs do Actions mudam). |
+| `CLOUDFLARE_ACCOUNT_ID` | ID da conta (painel do Cloudflare ou `pnpm --filter @mapa/web exec wrangler whoami`). |
+
+Sem algum deles o workflow para no primeiro passo e diz qual falta. Nenhum token vai pro repositório nem pro log.
+
+### Publicar da máquina
+
+Continua valendo, com login pelo navegador (`wrangler login`) e a base em `data/tmp/pipeline/`:
+
+```bash
+pnpm copia
+VITE_API=https://mapa-bff.onrender.com pnpm --filter @mapa/web build
+pnpm --filter @mapa/web cloudflare:publicar
+```
 
 ## Limites que importam
 
