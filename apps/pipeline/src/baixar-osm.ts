@@ -3,7 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 const destino = new URL("../../../data/tmp/osm/", import.meta.url);
 const AREA = 'area["name"="São Paulo"]["admin_level"="8"]["boundary"="administrative"]->.sp;';
 const consultas = {
-  ruas: `[out:json][timeout:300];${AREA}way["highway"]["name"](area.sp);out tags center qt;`,
+  ruas: `[out:json][timeout:300];${AREA}way["highway"]["name"](area.sp);out tags geom qt;`,
   lugares: `[out:json][timeout:180];${AREA}(nwr["place"~"^(suburb|neighbourhood|quarter)$"]["name"](area.sp);rel["boundary"="administrative"]["admin_level"~"^(9|10)$"]["name"](area.sp););out tags center qt;`,
 
 };
