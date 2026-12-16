@@ -176,7 +176,7 @@ export function Lugar() {
               {local && ehRua && <TotalDaRua nome={local} total={totalDaRua?.estado === "pronto" ? totalDaRua.dados.total : undefined} />}
             </>
           ) : (
-            <Resumo zonas={zonas?.dados} descricao={descricao} modelo={modelo ? nomeDoModelo(modelo) : null} />
+            <Resumo zonas={zonas?.dados} erro={zonas?.estado === "erro" ? zonas.erro : undefined} descricao={descricao} modelo={modelo ? nomeDoModelo(modelo) : null} />
           )}
         </div>
         <div className={estilos.soCelular}>

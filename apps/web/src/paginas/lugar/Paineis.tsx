@@ -9,6 +9,7 @@ import {
   type RespostaZonas,
 } from "@mapa/core";
 import { Aviso } from "../../componentes/Aviso.tsx";
+import type { ErroDaApi } from "../../dados/api.ts";
 import { LIMITACOES } from "../../dados/limitacoes.ts";
 import { ReportarProblema } from "../../componentes/ReportarProblema.tsx";
 import { Icone } from "../../icones/Icone.tsx";
@@ -31,11 +32,28 @@ export function Legenda() {
   );
 }
 
-export function Resumo({ zonas, descricao, modelo = null }: { zonas: RespostaZonas | undefined; descricao: string; modelo?: string | null }) {
+const SEM_NUMEROS: Record<ErroDaApi["tipo"], string> = {
+  "base-carregando": "Os números aparecem quando os dados terminarem de carregar.",
+  limite: "Os números voltam quando der pra consultar de novo.",
+  outro: "Não deu pra carregar os números agora.",
+};
+
+export function Resumo({
+  zonas,
+  descricao,
+  modelo = null,
+  erro,
+}: {
+  zonas: RespostaZonas | undefined;
+  descricao: string;
+  modelo?: string | null;
+  erro?: ErroDaApi | undefined;
+}) {
+  const semNumeros = !zonas && erro;
   return (
-    <section className={estilos.resumo} aria-labelledby="titulo-resumo" aria-busy={!zonas}>
+    <section className={estilos.resumo} aria-labelledby="titulo-resumo" aria-busy={!zonas && !erro}>
       <h2 id="titulo-resumo">São Paulo, cidade toda</h2>
-      <p aria-live="polite">{zonas ? `${formatarContagem(zonas.total)} ${descricao}.` : "Carregando…"}</p>
+      <p aria-live="polite">{zonas ? `${formatarContagem(zonas.total)} ${descricao}.` : semNumeros ? SEM_NUMEROS[erro.tipo] : "Carregando…"}</p>
       {modelo ? (
         <Aviso tipo="informacao">Com filtro de modelo, o mapa mostra só as áreas com 5 ou mais ocorrências do {modelo}, sem marcar zonas de concentração.</Aviso>
       ) : zonas?.poucosRegistros && (

@@ -1,4 +1,4 @@
-import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -176,6 +176,19 @@ describe("telas que buscam dados", () => {
     expect(await screen.findByText("Muitas consultas seguidas.")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Tentar de novo em \d+ s/ }).getAttribute("aria-disabled")).toBe("true");
     expect(screen.queryByText(/Não deu pra carregar/)).toBeNull();
+  });
+
+  it.each([
+    [503, "Os números aparecem quando os dados terminarem de carregar."],
+    [429, "Os números voltam quando der pra consultar de novo."],
+    [500, "Não deu pra carregar os números agora."],
+  ])("no Lugar, o resumo da cidade sai do Carregando no %s", async (status, texto) => {
+    vi.stubGlobal("fetch", vi.fn(async () => responder(status, "60")));
+    render(<App caminhoInicial="/lugar" />);
+    const resumo = await screen.findByRole("region", { name: "São Paulo, cidade toda" });
+    await waitFor(() => expect(resumo.textContent).toContain(texto));
+    expect(resumo.textContent).not.toContain("Carregando…");
+    expect(resumo.getAttribute("aria-busy")).toBe("false");
   });
 
   it("busca por CEP mostra o estado de limite no 429", async () => {
