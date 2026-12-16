@@ -47,6 +47,7 @@
 
 .caixa {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: var(--espaco-3);
   min-height: 52px;

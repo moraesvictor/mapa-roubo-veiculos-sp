@@ -36,6 +36,7 @@
 
 .caixa {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: var(--espaco-3);
   min-height: 52px;
@@ -94,8 +95,14 @@
   background: var(--cor-marca-suave);
 }
 
+.sugestao > svg {
+  flex: none;
+}
+
 .sugestao > span {
   display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sugestao strong {

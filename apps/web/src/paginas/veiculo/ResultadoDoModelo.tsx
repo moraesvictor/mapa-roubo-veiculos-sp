@@ -49,6 +49,7 @@ export function ResultadoDoModelo() {
       <Link to={`/meu-veiculo?veiculo=${tipo}`} className={estilos.voltar}>
         <Icone nome="voltar" tamanho={20} /> Trocar modelo
       </Link>
+      {!dados && <h1 className="so-leitor-de-tela">{familia || "Modelo"}</h1>}
       {modelo?.estado === "erro" ? (
         modelo.erro.status === 404 ? (
           <p role="alert">Não há registros desse modelo nos últimos 24 meses.</p>

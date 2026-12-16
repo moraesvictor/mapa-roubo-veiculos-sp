@@ -181,6 +181,21 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@types/node@26.6.6)(jsdom@31.0.1)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1))
 
+  scripts/a11y:
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.6
+        version: 26.6.6
+      axe-core:
+        specifier: 4.14.1
+        version: 4.14.1
+      puppeteer-core:
+        specifier: 26.1.0
+        version: 26.1.0(yauzl@3.4.0)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
   scripts/medir:
     devDependencies:
       '@types/node':
@@ -3639,9 +3654,6 @@ packages:
 
   tinyqueue@3.0.0:
     resolution: {integrity: sha512-gRa9gwYU3ECmQYv3lslts5hxuIa90veaEcxDYuu3QGOIAEM2mOZkVHp48ANJuu1CURtRdHKUBY5Lm1tHV+sD4g==}
-
-  tldts-core@7.5.4:
-    resolution: {integrity: sha512-9+4zWtKEDZ3V3FoZ1B97rv+5z5oqp7yeXGVze3CxgQ+CJro9do9DCPD00wxstYZDXDMXsurkBerFfiB6GYtPbA==}
 
   tldts-core@7.6.8:
     resolution: {integrity: sha512-CChhaCa8RBvOIB7nSEntIWHyh9OBUr0ZrrBEDRhBf8BqCeXqzZcDQMEArtwdMRPrgWNXNMburI7RbkPnrcaKQg==}
@@ -7552,8 +7564,6 @@ snapshots:
 
   tinyqueue@3.0.0: {}
 
-  tldts-core@7.5.4: {}
-
   tldts-core@7.6.8: {}
 
   tldts-icann@7.6.8:
@@ -7562,7 +7572,7 @@ snapshots:
 
   tldts@7.5.4:
     dependencies:
-      tldts-core: 7.5.4
+      tldts-core: 7.6.8
 
   tmp@0.2.7: {}
 
