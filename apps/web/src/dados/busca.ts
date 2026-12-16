@@ -1,5 +1,5 @@
 import { buscarLugares, cepDe, fatiaDe, RespostaCep, type Lugar, type Resultado } from "@mapa/core";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
 import { carregar, ErroDaApi } from "./api.ts";
 
@@ -48,10 +48,12 @@ export type EstadoDaBusca =
   | { estado: "vazio" }
   | { estado: "procurando" }
   | { estado: "pronto"; resultados: Resultado[]; cep?: RespostaCep }
-  | { estado: "erro"; mensagem: string };
+  | { estado: "erro"; mensagem: string; erro?: ErroDaApi; tentarDeNovo: () => void };
 
 export function useBusca(texto: string, espera = 150): EstadoDaBusca {
   const [resultado, setResultado] = useState<{ texto: string; estado: EstadoDaBusca } | null>(null);
+  const [tentativa, setTentativa] = useState(0);
+  const tentarDeNovo = useCallback(() => setTentativa((t) => t + 1), []);
   const curto = texto.trim().length < 3;
 
   useEffect(() => {
@@ -67,6 +69,8 @@ export function useBusca(texto: string, espera = 150): EstadoDaBusca {
             estado: {
               estado: "erro",
               mensagem: erro instanceof ErroDaApi && erro.status === 404 ? "CEP não encontrado." : "Não deu pra buscar agora. Tente de novo em instantes.",
+              tentarDeNovo,
+              ...(erro instanceof ErroDaApi ? { erro } : {}),
             },
           }),
       );
@@ -75,7 +79,7 @@ export function useBusca(texto: string, espera = 150): EstadoDaBusca {
       vivo = false;
       clearTimeout(t);
     };
-  }, [texto, curto, espera]);
+  }, [texto, curto, espera, tentativa, tentarDeNovo]);
 
   if (curto) return { estado: "vazio" };
   return resultado?.texto === texto ? resultado.estado : { estado: "procurando" };

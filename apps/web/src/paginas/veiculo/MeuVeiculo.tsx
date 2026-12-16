@@ -1,7 +1,7 @@
 import { buscarModelos, formatarMilhar, MINIMO_DE_LETRAS_DO_MODELO, modeloMaisParecido, RespostaModelos, simplificar, type ModeloBuscavel, type TipoVeiculo } from "@mapa/core";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { Botao } from "../../componentes/Botao.tsx";
+import { ErroDeCarregamento } from "../../componentes/ErroDeCarregamento.tsx";
 import { Chip } from "../../componentes/Chip.tsx";
 import { useRecurso } from "../../dados/api.ts";
 import { Icone } from "../../icones/Icone.tsx";
@@ -75,7 +75,7 @@ export function MeuVeiculo() {
 
   const status =
     modelos?.estado === "erro"
-      ? "Não deu pra carregar os modelos agora."
+      ? ""
       : consultou && modelos?.estado === "carregando"
         ? "Carregando os modelos…"
         : naoAchou
@@ -169,9 +169,7 @@ export function MeuVeiculo() {
       </div>
 
       {modelos?.estado === "erro" && (
-        <Botao onClick={modelos.tentarDeNovo} className={estilos.tentar}>
-          Tentar de novo
-        </Botao>
+        <ErroDeCarregamento {...modelos} mensagem="Não deu pra carregar os modelos agora." className={estilos.tentar} />
       )}
 
       {naoAchou && (

@@ -2,6 +2,7 @@ import type { Lugar } from "@mapa/core";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { Botao } from "../../componentes/Botao.tsx";
+import { ErroDeCarregamento } from "../../componentes/ErroDeCarregamento.tsx";
 import { useBusca } from "../../dados/busca.ts";
 import { EXPLICACAO_DA_LOCALIZACAO, localizarArea, mensagemDaFalha, type FalhaDaLocalizacao } from "../../dados/localizacao.ts";
 import { useFiltros } from "../../dados/useFiltros.ts";
@@ -70,9 +71,13 @@ export function Busca() {
     } else if (e.key === "Escape") setTexto("");
   };
 
+  const erroEspecial = busca.estado === "erro" && busca.erro && busca.erro.tipo !== "outro" ? busca : null;
+
   const mensagem =
     busca.estado === "erro"
-      ? busca.mensagem
+      ? erroEspecial
+        ? ""
+        : busca.mensagem
       : busca.estado === "pronto" && busca.cep && !busca.cep.emSaoPaulo
         ? "Esse CEP não é da cidade de São Paulo."
         : busca.estado === "pronto" && !resultados.length
@@ -141,6 +146,7 @@ export function Busca() {
         <p className={estilos.status} role="status">
           {busca.estado === "procurando" ? "Procurando…" : (mensagem ?? (resultados.length ? `${resultados.length} sugestões. Use as setas pra escolher.` : ""))}
         </p>
+        {erroEspecial?.erro && <ErroDeCarregamento erro={erroEspecial.erro} mensagem={erroEspecial.mensagem} tentarDeNovo={erroEspecial.tentarDeNovo} />}
       </div>
 
       <p className={estilos.nota}>Ruas e bairros são buscados no seu aparelho. O CEP é consultado no ViaCEP pelo nosso servidor e não fica guardado.</p>

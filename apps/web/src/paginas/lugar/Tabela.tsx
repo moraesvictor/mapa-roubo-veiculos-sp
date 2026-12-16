@@ -2,7 +2,7 @@ import { chipsAtivos, formatarMilhar, nomeDoModelo, pertoDe, RespostaArea, Respo
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { Aviso } from "../../componentes/Aviso.tsx";
-import { Botao } from "../../componentes/Botao.tsx";
+import { ErroDeCarregamento } from "../../componentes/ErroDeCarregamento.tsx";
 import { ReportarProblema } from "../../componentes/ReportarProblema.tsx";
 import { useRecurso } from "../../dados/api.ts";
 import { LIMITACOES } from "../../dados/limitacoes.ts";
@@ -40,23 +40,22 @@ export function Tabela() {
 
       {!area ? (
         <>
-          <p>
-            {cidade?.estado === "pronto"
-              ? `${formatarMilhar(cidade.dados.total)} ocorrências registradas com local na cidade toda, com estes filtros.`
-              : cidade?.estado === "erro"
-                ? "Não deu pra carregar o total da cidade agora."
+          {cidade?.estado === "erro" ? (
+            <ErroDeCarregamento {...cidade} mensagem="Não deu pra carregar o total da cidade agora." />
+          ) : (
+            <p>
+              {cidade?.estado === "pronto"
+                ? `${formatarMilhar(cidade.dados.total)} ocorrências registradas com local na cidade toda, com estes filtros.`
                 : "Carregando o total da cidade…"}
-          </p>
+            </p>
+          )}
           <Link to={buscar} className={estilos.botao}>
             <Icone nome="busca" tamanho={20} />
             Buscar endereço ou CEP
           </Link>
         </>
       ) : detalhe?.estado === "erro" ? (
-        <div className={estilos.erro} role="alert">
-          <p>Não deu pra carregar os números.</p>
-          <Botao onClick={detalhe.tentarDeNovo}>Tentar de novo</Botao>
-        </div>
+        <ErroDeCarregamento {...detalhe} mensagem="Não deu pra carregar os números." />
       ) : (
         <table className={estilos.tabela} aria-busy={detalhe?.estado !== "pronto"}>
           <caption className="so-leitor-de-tela">Ocorrências registradas na área escolhida e nas áreas vizinhas</caption>

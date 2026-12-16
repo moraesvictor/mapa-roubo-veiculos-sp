@@ -1,6 +1,6 @@
 import { faixaDoPeriodo, K_MINIMO, LOTE, ROTULOS_DOS_PERIODOS, RespostaSobre } from "@mapa/core";
 import { useEffect } from "react";
-import { Botao } from "../../componentes/Botao.tsx";
+import { ErroDeCarregamento } from "../../componentes/ErroDeCarregamento.tsx";
 import { useRecurso } from "../../dados/api.ts";
 import { Icone } from "../../icones/Icone.tsx";
 import estilos from "./Sobre.module.css";
@@ -200,10 +200,7 @@ export function Sobre() {
       <h1>Sobre os dados</h1>
       <p className={estilos.apoio}>De onde vêm os números, o que fica de fora e quais são os limites.</p>
       {sobre?.estado === "erro" ? (
-        <div className={estilos.erro} role="alert">
-          <p>Não deu pra carregar as informações sobre os dados agora.</p>
-          <Botao onClick={sobre.tentarDeNovo}>Tentar de novo</Botao>
-        </div>
+        <ErroDeCarregamento {...sobre} mensagem="Não deu pra carregar as informações sobre os dados agora." className={estilos.erro} />
       ) : sobre?.estado === "pronto" ? (
         sobre.dados.ocorrencias === 0 ? (
           <p className={estilos.aviso}>Ainda não há dados processados. Volte depois da próxima atualização.</p>
