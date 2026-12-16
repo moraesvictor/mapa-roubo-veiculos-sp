@@ -114,6 +114,29 @@ describe("Lugar", () => {
     expect(await violacoesDeAcessibilidade(container)).toEqual([]);
   });
 
+  it("no celular, o painel recolhe e expande pela alça e abre sozinho ao tocar numa área", async () => {
+    const usuario = userEvent.setup();
+    const { container } = render(<App caminhoInicial="/lugar?veiculo=moto" />);
+    const alca = await screen.findByRole("button", { name: "Recolher o painel do resumo" });
+    const lugar = container.querySelector("[data-painel]");
+    expect(alca.getAttribute("aria-expanded")).toBe("true");
+    expect(lugar?.getAttribute("data-painel")).toBe("aberto");
+    await usuario.click(alca);
+    expect(alca.getAttribute("aria-expanded")).toBe("false");
+    expect(alca.getAttribute("aria-label")).toBe("Expandir o painel do resumo");
+    expect(lugar?.getAttribute("data-painel")).toBe("recolhido");
+    await usuario.click(await screen.findByRole("button", { name: "área de teste no mapa" }));
+    expect(lugar?.getAttribute("data-painel")).toBe("aberto");
+    expect(await violacoesDeAcessibilidade(container)).toEqual([]);
+  });
+
+  it("começa recolhido em tela baixa de celular", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("max-height"), media: q, addEventListener() {}, removeEventListener() {} }));
+    render(<App caminhoInicial="/lugar?veiculo=moto" />);
+    const alca = await screen.findByRole("button", { name: "Expandir o painel do resumo" });
+    expect(alca.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("dá erro amigável com tentar de novo quando a API falha", async () => {
     respostas["/api/v1/zonas?veiculo=carro"] = undefined;
     render(<App caminhoInicial="/lugar?veiculo=carro" />);
