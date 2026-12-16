@@ -1,5 +1,7 @@
 import { NavLink, Outlet, useLocation } from "react-router";
+import { useDadosDaCopia } from "../dados/api.ts";
 import { Icone, type NomeDeIcone } from "../icones/Icone.tsx";
+import { AvisoDaCopia } from "./AvisoDaCopia.tsx";
 import estilos from "./Moldura.module.css";
 
 export const ABAS: { caminho: string; rotulo: string; icone: NomeDeIcone; prefixos?: string[] }[] = [
@@ -11,12 +13,14 @@ export const ABAS: { caminho: string; rotulo: string; icone: NomeDeIcone; prefix
 
 export function Moldura() {
   const { pathname } = useLocation();
+  const daCopia = useDadosDaCopia();
   const ativa = (aba: (typeof ABAS)[number]) => (aba.prefixos ?? [aba.caminho]).some((p) => (p === "/" ? pathname === "/" : pathname === p || pathname.startsWith(`${p}/`)));
   return (
     <div className={estilos.moldura}>
       <a className={estilos.pular} href="#conteudo">
         Pular para o conteúdo
       </a>
+      <AvisoDaCopia ativo={daCopia} />
       <header className={estilos.cabecalho}>
         <NavLink to="/" className={estilos.marca ?? ""}>
           <span className={estilos.selo}>

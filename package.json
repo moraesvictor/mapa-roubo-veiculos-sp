@@ -10,6 +10,7 @@
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
     "dev:web": "pnpm --filter @mapa/web dev",
     "dev:bff": "pnpm --filter @mapa/bff dev",
+    "copia": "pnpm --filter @mapa/copia-estatica gerar",
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",

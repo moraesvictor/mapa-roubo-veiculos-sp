@@ -6,3 +6,4 @@ packages:
   - spikes/*/web
 allowBuilds:
   esbuild: false
+  workerd: false

@@ -169,11 +169,18 @@ export function Lugar() {
                 titulo={local ? pertoDe(local) : undefined}
                 area={detalhe?.dados}
                 carregando={detalhe?.estado === "carregando"}
+                falha={detalhe?.estado === "erro" ? <ErroDeCarregamento {...detalhe} mensagem="Não deu pra carregar o detalhe desta área agora." /> : undefined}
                 descricao={descricao}
                 consulta={consulta}
                 aoFechar={() => (local ? limparLocal() : atualizar({ area: null }))}
               />
-              {local && ehRua && <TotalDaRua nome={local} total={totalDaRua?.estado === "pronto" ? totalDaRua.dados.total : undefined} />}
+              {local && ehRua && (
+                <TotalDaRua
+                  nome={local}
+                  total={totalDaRua?.estado === "pronto" ? totalDaRua.dados.total : undefined}
+                  falha={totalDaRua?.estado === "erro" ? <ErroDeCarregamento {...totalDaRua} mensagem="Não deu pra carregar o total da rua agora." /> : undefined}
+                />
+              )}
             </>
           ) : (
             <Resumo zonas={zonas?.dados} erro={zonas?.estado === "erro" ? zonas.erro : undefined} descricao={descricao} modelo={modelo ? nomeDoModelo(modelo) : null} />

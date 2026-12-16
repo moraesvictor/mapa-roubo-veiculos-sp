@@ -28,6 +28,15 @@ export const BaseCarregandoTentandoSozinho: Historia = {
   },
 };
 
+export const ServicoAcordando: Historia = {
+  args: { erro: new ErroDaApi("Tempo esgotado", null, null, true) },
+  play: async ({ canvasElement }) => {
+    const tela = within(canvasElement);
+    await expect(tela.getByRole("status")).toHaveTextContent("O serviço está acordando.");
+    await expect(tela.getByRole("button", { name: "Tentar de novo" })).toBeEnabled();
+  },
+};
+
 export const LimiteDeConsultas: Historia = {
   render: (args) => <ErroDeCarregamento {...args} erro={new ErroDaApi("Resposta 429", 429, 42)} />,
   play: async ({ canvasElement }) => {

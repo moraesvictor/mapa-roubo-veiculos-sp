@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { arquivoDaCopia } from "@mapa/core";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { z } from "zod";
 
 const BASE = (import.meta.env.VITE_API as string | undefined) ?? "/api";
+
+export const LIMITE_COM_COPIA_MS = 4000;
+export const LIMITE_SEM_COPIA_MS = 20_000;
+export const PAUSA_DO_BFF_MS = 30_000;
 
 export const ESPERAS_AUTOMATICAS_MS = [2000, 4000, 8000] as const;
 const ESPERA_PADRAO_DO_LIMITE_S = 60;
@@ -21,11 +26,13 @@ export class ErroDaApi extends Error {
     message: string,
     readonly status: number | null,
     readonly tentarEmS: number | null = null,
+    readonly semResposta = false,
   ) {
     super(message);
   }
 
-  get tipo(): "base-carregando" | "limite" | "outro" {
+  get tipo(): "base-carregando" | "limite" | "acordando" | "outro" {
+    if (this.semResposta) return "acordando";
     return this.status === 503 ? "base-carregando" : this.status === 429 ? "limite" : "outro";
   }
 
@@ -36,24 +43,104 @@ export class ErroDaApi extends Error {
 
 const cache = new Map<string, Promise<unknown>>();
 
+let pausadoAte = 0;
+let origem: "bff" | "copia" = "bff";
+const ouvintes = new Set<() => void>();
+
+function marcarOrigem(nova: "bff" | "copia") {
+  if (nova === origem) return;
+  origem = nova;
+  for (const ouvir of ouvintes) ouvir();
+}
+
+export function useDadosDaCopia(): boolean {
+  return useSyncExternalStore(
+    (ouvir) => {
+      ouvintes.add(ouvir);
+      return () => ouvintes.delete(ouvir);
+    },
+    () => origem === "copia",
+  );
+}
+
+async function perguntarAoBff(caminho: string, limiteMs: number): Promise<Response> {
+  const controle = new AbortController();
+  const prazo = setTimeout(() => controle.abort(), limiteMs);
+  try {
+    return await fetch(`${BASE}${caminho}`, { headers: { accept: "application/json" }, signal: controle.signal });
+  } finally {
+    clearTimeout(prazo);
+  }
+}
+
+async function lerDaCopia<T>(arquivo: string, schema: z.ZodType<T>): Promise<T | null> {
+  try {
+    const res = await fetch(arquivo, { headers: { accept: "application/json" } });
+    if (!res.ok) return null;
+    const lido = schema.safeParse(await res.json());
+    return lido.success ? lido.data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function buscar<T>(caminho: string, schema: z.ZodType<T>): Promise<T> {
+  const arquivo = arquivoDaCopia(caminho);
+  if (arquivo && Date.now() < pausadoAte) {
+    const salvos = await lerDaCopia(arquivo, schema);
+    if (salvos !== null) {
+      marcarOrigem("copia");
+      return salvos;
+    }
+  }
+
+  let falha: ErroDaApi;
+  try {
+    const res = await perguntarAoBff(caminho, arquivo ? LIMITE_COM_COPIA_MS : LIMITE_SEM_COPIA_MS);
+    if (!res.ok) {
+      const erro = new ErroDaApi(`Resposta ${res.status} em ${caminho}`, res.status, segundosDoRetryAfter(res.headers.get("retry-after")));
+      if (res.status < 500) throw erro;
+      falha = erro;
+    } else {
+      const lido = schema.safeParse(await res.json().catch(() => undefined));
+      if (lido.success) {
+        pausadoAte = 0;
+        marcarOrigem("bff");
+        return lido.data;
+      }
+      falha = new ErroDaApi(`Resposta inesperada em ${caminho}`, null, null, true);
+    }
+  } catch (erro) {
+    if (erro instanceof ErroDaApi) throw erro;
+    falha = new ErroDaApi(erro instanceof Error ? erro.message : String(erro), null, null, true);
+  }
+
+  if (arquivo) {
+    pausadoAte = Date.now() + PAUSA_DO_BFF_MS;
+    const salvos = await lerDaCopia(arquivo, schema);
+    if (salvos !== null) {
+      marcarOrigem("copia");
+      return salvos;
+    }
+  }
+  throw falha;
+}
+
 export function carregar<T>(caminho: string, schema: z.ZodType<T>): Promise<T> {
   const emCache = cache.get(caminho);
   if (emCache) return emCache as Promise<T>;
-  const promessa = fetch(`${BASE}${caminho}`, { headers: { accept: "application/json" } })
-    .then(async (res) => {
-      if (!res.ok) throw new ErroDaApi(`Resposta ${res.status} em ${caminho}`, res.status, segundosDoRetryAfter(res.headers.get("retry-after")));
-      return schema.parse(await res.json());
-    })
-    .catch((erro: unknown) => {
-      cache.delete(caminho);
-      throw erro instanceof ErroDaApi ? erro : new ErroDaApi(erro instanceof Error ? erro.message : String(erro), null);
-    });
+  const promessa = buscar(caminho, schema).catch((erro: unknown) => {
+    cache.delete(caminho);
+    throw erro instanceof ErroDaApi ? erro : new ErroDaApi(erro instanceof Error ? erro.message : String(erro), null);
+  });
   cache.set(caminho, promessa);
   return promessa;
 }
 
 export function limparCache() {
   cache.clear();
+  pausadoAte = 0;
+  marcarOrigem("bff");
 }
 
 export type Recurso<T> =

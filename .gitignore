@@ -16,3 +16,4 @@ data/tmp/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+.wrangler/
