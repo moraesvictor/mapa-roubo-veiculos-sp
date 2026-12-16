@@ -1,5 +1,5 @@
 import { chipsAtivos, consultaDosFiltros, descreverFiltros, nomeDoModelo, pertoDe, TIPOS_VEICULO, RespostaArea, RespostaGeometria, RespostaRua, RespostaZonas, type Filtros } from "@mapa/core";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Botao } from "../../componentes/Botao.tsx";
 import { ErroDeCarregamento } from "../../componentes/ErroDeCarregamento.tsx";
@@ -55,6 +55,45 @@ function useAviso(): [string | null, (texto: string) => void] {
   return [aviso, setAviso];
 }
 
+const telaBaixa = () => typeof window.matchMedia === "function" && window.matchMedia("(max-width: 1023px) and (max-height: 740px)").matches;
+
+function usePainelRecolhivel(area: string | null) {
+  const [recolhido, setRecolhido] = useState(telaBaixa);
+  const [areaVista, setAreaVista] = useState(area);
+  if (areaVista !== area) {
+    setAreaVista(area);
+    if (area) setRecolhido(false);
+  }
+  const inicio = useRef<number | null>(null);
+  const arrastou = useRef(false);
+  const alca = {
+    "aria-expanded": !recolhido,
+    "aria-controls": "conteudo-do-painel",
+    "aria-label": recolhido ? "Expandir o painel do resumo" : "Recolher o painel do resumo",
+    onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      inicio.current = e.clientY;
+      arrastou.current = false;
+    },
+    onPointerUp: (e: PointerEvent<HTMLButtonElement>) => {
+      if (inicio.current === null) return;
+      const dy = e.clientY - inicio.current;
+      inicio.current = null;
+      if (Math.abs(dy) < 24) return;
+      arrastou.current = true;
+      setRecolhido(dy > 0);
+    },
+    onClick: () => {
+      if (arrastou.current) {
+        arrastou.current = false;
+        return;
+      }
+      setRecolhido((r) => !r);
+    },
+  };
+  return { recolhido, alca };
+}
+
 export function Lugar() {
   const { filtros, modelo, consulta, area, atualizar } = useFiltros();
   const { search, state } = useLocation();
@@ -66,6 +105,7 @@ export function Lugar() {
   const celulasDaRua = params.get("celulas");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [aviso, avisar] = useAviso();
+  const painel = usePainelRecolhivel(area);
   const resumo = useRef<HTMLDivElement>(null);
   const [ancora, setAncora] = useState({ local, area });
   if (ancora.local !== local) setAncora({ local, area });
@@ -104,7 +144,7 @@ export function Lugar() {
   const erro = [geometria, zonas].find((r) => r?.estado === "erro");
 
   return (
-    <div className={estilos.lugar}>
+    <div className={estilos.lugar} data-painel={painel.recolhido ? "recolhido" : "aberto"}>
       <h1 className="so-leitor-de-tela">Onde e quando há mais registros</h1>
 
       <div className={estilos.topo}>
@@ -146,7 +186,10 @@ export function Lugar() {
         </ul>
       </div>
 
-      <aside className={estilos.coluna} aria-label="Resumo e filtros">
+      <aside id="conteudo-do-painel" className={estilos.coluna} aria-label="Resumo e filtros">
+        <button type="button" className={estilos.alca} {...painel.alca}>
+          <span aria-hidden="true" />
+        </button>
         <h2 className={estilos.tituloDaColuna}>Onde e quando há mais registros</h2>
         <div className={estilos.soDesktop}>
           <Link to={paraBusca} className={estilos.buscaDesktop}>

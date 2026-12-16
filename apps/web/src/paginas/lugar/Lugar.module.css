@@ -184,23 +184,53 @@
   display: grid;
   gap: var(--espaco-3);
   max-height: 45dvh;
-  padding: var(--espaco-6) var(--espaco-4) var(--espaco-3);
+  padding: 0 var(--espaco-4) var(--espaco-3);
   overflow-y: auto;
   background: var(--cor-superficie-padrao);
   border-radius: var(--raio-tela) var(--raio-tela) 0 0;
   box-shadow: 0 -4px 16px rgb(0 0 0 / 0.08);
 }
 
-.coluna::before {
-  content: "";
-  position: absolute;
-  top: var(--espaco-2);
-  left: 50%;
+.alca {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: calc(100% + var(--espaco-4) * 2);
+  height: var(--alvo-de-toque);
+  margin: 0 calc(var(--espaco-4) * -1) calc(var(--espaco-2) * -1);
+  padding: 0;
+  background: var(--cor-superficie-padrao);
+  border: 0;
+  border-radius: var(--raio-tela) var(--raio-tela) 0 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.alca span {
   width: 40px;
   height: 4px;
-  background: var(--cor-borda-padrao);
+  background: var(--cor-borda-forte);
   border-radius: 2px;
-  transform: translateX(-50%);
+}
+
+.alca:focus-visible {
+  outline-offset: -4px;
+}
+
+@media (max-width: 1023px) {
+  .lugar[data-painel="recolhido"] .coluna {
+    overflow: hidden;
+  }
+
+  .lugar[data-painel="recolhido"] .soCelular,
+  .lugar[data-painel="recolhido"] .totalDaRua,
+  .lugar[data-painel="recolhido"] .acoesDaColuna,
+  .lugar[data-painel="recolhido"] .resumo > :not(h2, p:first-of-type),
+  .lugar[data-painel="recolhido"] .detalhe > :nth-child(n + 3) {
+    display: none;
+  }
 }
 
 .tituloDaColuna,
@@ -339,6 +369,17 @@
   flex: 1 1 auto;
 }
 
+.acoesDaColuna > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 399px) {
+  .acoesDaColuna svg {
+    display: none;
+  }
+}
+
 .expandir {
   flex: 2;
 }
@@ -459,7 +500,7 @@
     box-shadow: none;
   }
 
-  .coluna::before,
+  .alca,
   .soCelular,
   .barraDeBusca,
   .chipsAtivos li:last-child {
