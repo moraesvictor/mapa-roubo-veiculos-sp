@@ -181,7 +181,9 @@ describe("Meu veículo", () => {
 
   it("modelo sem registros mostra aviso", async () => {
     render(<App caminhoInicial="/meu-veiculo/moto/NADA" />);
+    expect(screen.getByRole("heading", { level: 1, name: "NADA" })).toBeTruthy();
     expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "NADA" })).toBeTruthy();
   });
 });
 
