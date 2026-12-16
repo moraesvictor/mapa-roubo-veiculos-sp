@@ -1,0 +1,16 @@
+{
+  "name": "@mapa/a11y",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "a11y": "node src/varredura.ts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "axe-core": "4.14.1",
+    "puppeteer-core": "26.1.0",
+    "typescript": "~6.0.3"
+  }
+}

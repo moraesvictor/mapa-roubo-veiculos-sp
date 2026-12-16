@@ -14,7 +14,8 @@
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
-    "medir": "pnpm --filter @mapa/medir medir"
+    "medir": "pnpm --filter @mapa/medir medir",
+    "a11y": "pnpm --filter @mapa/a11y a11y"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
