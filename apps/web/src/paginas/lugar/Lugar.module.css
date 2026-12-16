@@ -182,6 +182,7 @@
   grid-column: 1;
   z-index: 4;
   display: grid;
+  align-content: start;
   gap: var(--espaco-3);
   max-height: 45dvh;
   padding: 0 var(--espaco-4) var(--espaco-3);
