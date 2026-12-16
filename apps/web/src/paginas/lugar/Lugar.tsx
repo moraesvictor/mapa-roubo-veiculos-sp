@@ -1,5 +1,5 @@
 import { chipsAtivos, consultaDosFiltros, descreverFiltros, nomeDoModelo, pertoDe, TIPOS_VEICULO, RespostaArea, RespostaGeometria, RespostaRua, RespostaZonas, type Filtros } from "@mapa/core";
-import { lazy, Suspense, useEffect, useRef, useState, type PointerEvent } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { Botao } from "../../componentes/Botao.tsx";
 import { ErroDeCarregamento } from "../../componentes/ErroDeCarregamento.tsx";
@@ -57,7 +57,26 @@ function useAviso(): [string | null, (texto: string) => void] {
 
 const telaBaixa = () => typeof window.matchMedia === "function" && window.matchMedia("(max-width: 1023px) and (max-height: 740px)").matches;
 
-function usePainelRecolhivel(area: string | null) {
+function animarPainel(c: HTMLElement, a: HTMLElement | null, antes: number, aoTerminar: () => void) {
+  const alturaDasAcoes = a?.offsetHeight ?? 0;
+  const depois = c.offsetHeight;
+  const de = Math.max(antes - alturaDasAcoes, 44);
+  if (Math.abs(de - depois) < 2) return false;
+  const overflow = c.style.overflowY;
+  c.style.overflowY = "hidden";
+  const tempo = { duration: 280, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" };
+  const animacao = c.animate([{ height: `${de}px` }, { height: `${depois}px` }], tempo);
+  if (a && alturaDasAcoes) a.animate([{ opacity: 0 }, { opacity: 1 }], tempo);
+  const fim = () => {
+    c.style.overflowY = overflow;
+    aoTerminar();
+  };
+  animacao.onfinish = fim;
+  animacao.oncancel = fim;
+  return true;
+}
+
+function usePainelRecolhivel(area: string | null, coluna: RefObject<HTMLElement | null>, acoes: RefObject<HTMLDivElement | null>) {
   const [recolhido, setRecolhido] = useState(telaBaixa);
   const [areaVista, setAreaVista] = useState(area);
   if (areaVista !== area) {
@@ -66,6 +85,37 @@ function usePainelRecolhivel(area: string | null) {
   }
   const inicio = useRef<number | null>(null);
   const arrastou = useRef(false);
+  const alturaAntes = useRef(0);
+  const animando = useRef(false);
+  const primeira = useRef(true);
+
+  useEffect(() => {
+    const medir = () => {
+      if (!animando.current) alturaAntes.current = (coluna.current?.offsetHeight ?? 0) + (acoes.current?.offsetHeight ?? 0);
+    };
+    medir();
+    if (typeof ResizeObserver !== "function") return;
+    const observador = new ResizeObserver(medir);
+    if (coluna.current) observador.observe(coluna.current);
+    if (acoes.current) observador.observe(acoes.current);
+    return () => observador.disconnect();
+  }, [coluna, acoes]);
+
+  useLayoutEffect(() => {
+    if (primeira.current) {
+      primeira.current = false;
+      return;
+    }
+    const c = coluna.current;
+    const a = acoes.current;
+    const antes = alturaAntes.current;
+    const semMovimento = typeof window.matchMedia !== "function" || window.matchMedia("(prefers-reduced-motion: reduce), (min-width: 1024px)").matches;
+    if (!c || !antes || semMovimento || typeof c.animate !== "function") return;
+    animando.current = animarPainel(c, a, antes, () => {
+      animando.current = false;
+      alturaAntes.current = c.offsetHeight + (a?.offsetHeight ?? 0);
+    });
+  }, [recolhido, coluna, acoes]);
   const alca = {
     "aria-expanded": !recolhido,
     "aria-controls": "conteudo-do-painel",
@@ -105,7 +155,9 @@ export function Lugar() {
   const celulasDaRua = params.get("celulas");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [aviso, avisar] = useAviso();
-  const painel = usePainelRecolhivel(area);
+  const coluna = useRef<HTMLElement>(null);
+  const acoesDoPainel = useRef<HTMLDivElement>(null);
+  const painel = usePainelRecolhivel(area, coluna, acoesDoPainel);
   const resumo = useRef<HTMLDivElement>(null);
   const [ancora, setAncora] = useState({ local, area });
   if (ancora.local !== local) setAncora({ local, area });
@@ -186,7 +238,7 @@ export function Lugar() {
         </ul>
       </div>
 
-      <aside id="conteudo-do-painel" className={estilos.coluna} aria-label="Resumo e filtros">
+      <aside ref={coluna} id="conteudo-do-painel" className={estilos.coluna} aria-label="Resumo e filtros">
         <button type="button" className={estilos.alca} {...painel.alca}>
           <span aria-hidden="true" />
         </button>
@@ -258,7 +310,7 @@ export function Lugar() {
         </div>
       </div>
 
-      <div className={`${estilos.acoes} ${estilos.acoesDaColuna}`}>
+      <div ref={acoesDoPainel} className={`${estilos.acoes} ${estilos.acoesDaColuna}`}>
         <Link className={estilos.botaoLink} to={comConsulta("/lugar/tabela", search.slice(1))}>
           <Icone nome="lista" tamanho={20} />
           Ver como tabela
