@@ -36,6 +36,7 @@ export function Legenda() {
 const SEM_NUMEROS: Record<ErroDaApi["tipo"], string> = {
   "base-carregando": "Os números aparecem quando os dados terminarem de carregar.",
   limite: "Os números voltam quando der pra consultar de novo.",
+  acordando: "Os números aparecem quando o serviço acordar, em cerca de 1 minuto.",
   outro: "Não deu pra carregar os números agora.",
 };
 
