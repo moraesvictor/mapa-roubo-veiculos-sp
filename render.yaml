@@ -1,0 +1,29 @@
+services:
+  - type: web
+    name: mapa-bff
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    dockerfilePath: ./apps/bff/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - apps/bff/**
+        - packages/core/**
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+        - .dockerignore
+        - render.yaml
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DADOS_URL
+        value: https://github.com/moraesvictor/mapa-roubo-veiculos-sp/releases/latest/download/mapa.duckdb
+      - key: CONFIAR_X_FORWARDED_FOR
+        value: "1"
+      - key: ORIGENS_PERMITIDAS
+        sync: false

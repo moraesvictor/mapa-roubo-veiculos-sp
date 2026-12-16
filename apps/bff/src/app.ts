@@ -21,6 +21,7 @@ import {
 import type { Context, MiddlewareHandler } from "hono";
 import { compress } from "hono/compress";
 import { getResolution, isValidCell } from "h3-js";
+import { acessoAsMetricas, cors, seguranca, tokenConfere, type AcessoAsMetricas } from "./borda.ts";
 import { CACHE_CEP, CACHE_DADOS, consultaNormalizada, criarLru, etagDaCodificacao, etagDe, etagQueCasa, SEM_CACHE, VARY } from "./cache.ts";
 import type { Dados } from "./dados.ts";
 import { fonteFixa, type FonteDeDados } from "./fonte.ts";
@@ -120,6 +121,8 @@ export interface OpcoesDoApp {
   ipDoCliente?: (c: Context) => string | undefined;
   limitePorMinuto?: { dados: number; cep: number };
   agora?: () => number;
+  origensPermitidas?: readonly string[];
+  metricas?: AcessoAsMetricas;
 }
 
 const RETRY_SEM_BASE_S = 60;
@@ -128,7 +131,7 @@ export function criarApp(
   origem: Dados | FonteDeDados,
   consultarCep: ConsultarCep = consultarViaCep,
   observabilidade: Observabilidade = criarObservabilidade(),
-  { itensNoCache = 200, cep: opcoesDoCep = {}, ipDoCliente, limitePorMinuto = { dados: 600, cep: 30 }, agora = Date.now }: OpcoesDoApp = {},
+  { itensNoCache = 200, cep: opcoesDoCep = {}, ipDoCliente, limitePorMinuto = { dados: 600, cep: 30 }, agora = Date.now, origensPermitidas = [], metricas = acessoAsMetricas({}) }: OpcoesDoApp = {},
 ) {
   const fonte = "atual" in origem ? origem : fonteFixa(origem);
   const cep = protegerCep(consultarCep, { agora, ...opcoesDoCep, contarCache: (r) => observabilidade.contarCache("cep", r) });
@@ -200,6 +203,8 @@ export function criarApp(
 
   app.use(observabilidade.middleware);
   app.use(cabecalhosFinais);
+  app.use(seguranca);
+  app.use(cors(origensPermitidas));
   app.use(compress());
   app.use("/v1/*", protecao);
   app.get("/health", (c) => c.json({ status: "ok" }));
@@ -208,7 +213,12 @@ export function criarApp(
     if (!dados || !(await dados.verificar())) return c.json({ status: "indisponivel" }, 503, { "Retry-After": String(RETRY_SEM_BASE_S) });
     return c.json({ status: "ok", versao: dados.versao, atualizadoAte: dados.sobre.atualizadoAte });
   });
-  app.get("/metrics", (c) => c.text(observabilidade.metricas(), 200, { "Content-Type": "text/plain; version=0.0.4; charset=utf-8" }));
+  if (metricas !== "desligado") {
+    app.get("/metrics", (c) => {
+      if (metricas !== "aberto" && !tokenConfere(c.req.header("authorization"), metricas.token)) return c.json({ erro: "não autorizado" }, 401, { "WWW-Authenticate": "Bearer" });
+      return c.text(observabilidade.metricas(), 200, { "Content-Type": "text/plain; version=0.0.4; charset=utf-8" });
+    });
+  }
 
   const rotas = app
     .openapi(rotaZonas, async (c) => {

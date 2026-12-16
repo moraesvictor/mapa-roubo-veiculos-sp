@@ -29,7 +29,7 @@ The pipeline replaces the file atomically (`apps/pipeline/src/carregar.ts`): it 
 | `/v1/geometria`, `/v1/sobre` | same as above | yes | `Accept-Encoding` | not needed: built once when the database opens |
 | `/v1/cep/:cep` (200 and 404) | `private, max-age=86400` | no (does not depend on the release) | `Accept-Encoding` | yes, LRU (5000 entries, 24 h TTL), keyed by a SHA-256 of the ZIP code |
 | `/v1/cep/:cep` 502, any 4xx/5xx, 429, 503 | `no-store` | no | – | – |
-| `/health`, `/healthz`, `/metrics`, `/openapi.json`, unknown paths | `no-store` | no | – | – |
+| `/health`, `/healthz`, `/metrics`, `/openapi.json`, unknown paths, CORS preflight | `no-store` | no | – | – |
 
 Why these numbers:
 
@@ -50,9 +50,9 @@ Not configured in this repository. This is how a CDN in front of the BFF is expe
 - `private` and `no-store` responses (ZIP code, errors, health, metrics) are passed through and not stored.
 - The query string is part of the cache key. Two orders of the same filter are two edge objects, but both revalidate to `304` at the origin because they share an ETag. The web app already builds canonical queries (`consultaDosFiltros`), so in practice there is one URL per filter.
 - When the CDN compresses again or changes the body, it may turn the ETag into a weak one (`W/"…"`). The BFF still answers `304` to it.
-- `Vary: Accept-Encoding` is the only `Vary`. There is no CORS (the web app calls `/api` on the same origin), so there is no `Vary: Origin`.
+- `Vary: Accept-Encoding` is the only `Vary` unless `ORIGENS_PERMITIDAS` is set. With it, the BFF answers CORS for those exact origins only (`GET`/`HEAD`, exposes `ETag`, `Retry-After` and `X-Request-Id`) and adds `Origin` to `Vary` on every response.
 - After a pipeline run, purging the zone is optional: without a purge, the edge keeps the old release for at most `s-maxage` (1 h) plus the background revalidation.
-- The per-client limit uses the TCP peer address. Behind Cloudflare every request comes from a Cloudflare address, so set `CONFIAR_CF_CONNECTING_IP=1` to use the `CF-Connecting-IP` header instead. Only do that when the BFF is reachable exclusively through Cloudflare; otherwise anyone can forge the header.
+- The per-client limit uses the TCP peer address. Behind Cloudflare every request comes from a Cloudflare address, so set `CONFIAR_CF_CONNECTING_IP=1` to use the `CF-Connecting-IP` header instead. Only do that when the BFF is reachable exclusively through Cloudflare; otherwise anyone can forge the header. Behind a proxy that appends to `X-Forwarded-For` (Render), set `CONFIAR_X_FORWARDED_FOR` to the number of trusted proxies (`1` on Render): the BFF takes that entry counted from the right, which the client cannot forge. The address is only used for the in-memory limit and is never logged.
 
 ## Failure modes
 
@@ -67,6 +67,10 @@ Not configured in this repository. This is how a CDN in front of the BFF is expe
 | ViaCEP down (5 consecutive failures) | Circuit opens for 30 s: no calls to ViaCEP, immediate 502 with `Retry-After`. After 30 s one probe request goes through; success closes the circuit, failure reopens it | Same 502 message, answered instantly instead of after a timeout. ZIP codes already in the in-memory cache keep working |
 | Too many requests from one client | Fixed window per minute: 600 for data routes, 30 for ZIP codes. The client key is an HMAC of the IP with a random per-process secret, kept only in memory for the current minute and never logged | `429 {"erro":"muitas requisições"}` with `Retry-After`. The web app explains there were too many requests in a row and keeps "Tentar de novo" disabled with a visible countdown until `Retry-After` (60 s if missing) |
 | BFF down | – | CDN serves cached answers (`stale-if-error`) where it supports it; otherwise the web app's error state |
+
+## Security headers
+
+Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (`apps/bff/src/borda.ts`). The BFF only serves JSON and text, so nothing should load, frame or sniff its responses.
 
 ## Health checks
 
@@ -87,4 +91,8 @@ Added to `/metrics`, next to the existing request counter and latency histogram:
 | `DADOS` | `data/tmp/pipeline/mapa.duckdb` | Database file |
 | `RECARREGAR_S` | `60` | How often to check the database file for a new release |
 | `CONFIAR_CF_CONNECTING_IP` | unset | `1` to take the client address for the rate limit from `CF-Connecting-IP` |
+| `CONFIAR_X_FORWARDED_FOR` | unset | Number of trusted proxies in front of the BFF; the client address is that entry from the right of `X-Forwarded-For` |
+| `ORIGENS_PERMITIDAS` | unset | Comma-separated origins allowed by CORS (exact match, for example `https://mapa.example.workers.dev`). Unset: no CORS |
+| `METRICS_TOKEN` | unset | When set, `/metrics` requires `Authorization: Bearer <token>`. Unset: `/metrics` is open outside production and off (404) when `NODE_ENV=production` |
+| `NODE_ENV` | unset | `production` turns `/metrics` off unless `METRICS_TOKEN` is set |
 | `PORT` | `3001` | HTTP port |

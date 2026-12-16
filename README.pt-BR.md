@@ -126,7 +126,7 @@ pnpm dev
 - Front: http://localhost:5173
 - Prontidão do BFF: http://localhost:3001/healthz (fica pronto quando `data/tmp/pipeline/mapa.duckdb` abre; use `DADOS` para apontar outro arquivo. Até lá as rotas de dados respondem 503 e o arquivo é conferido a cada minuto)
 - Documentação da API (OpenAPI 3.1): http://localhost:3001/openapi.json
-- Métricas (formato texto do Prometheus): http://localhost:3001/metrics
+- Métricas (formato texto do Prometheus): http://localhost:3001/metrics (desligado em produção, a não ser que `METRICS_TOKEN` esteja definido; veja [docs/deploy/bff-render.md](docs/deploy/bff-render.md))
 
 ### Scripts
 
