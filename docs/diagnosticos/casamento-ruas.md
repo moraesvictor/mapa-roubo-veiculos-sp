@@ -113,3 +113,7 @@ When `data/tmp/osm/ruas.json` and `lugares.json` exist, `pnpm --filter @mapa/pip
 5. Same key after folding common spelling variants: `MANOEL`/`MANUEL`, `Z`/`S`, `Y`/`I`, `W`/`V`, `PH`/`F`, `TH`/`T`, doubled letters.
 
 There is no edit-distance matching and the street type is never changed. Without the OSM files the pipeline warns and keeps the SSP-SP names. `metadados.json` gains `ruasAjustadasAoOsm` with the number of records adjusted. The API contract is unchanged.
+
+## Follow-up: highways
+
+The "one centre point per OSM way" guess for highways was wrong. The causes were OSM splitting highways into lanes with other names (`Marginal Tietê (Expressa)`, `Avenida das Nações Unidas`) and SSP-SP putting many highway records on one generic point. See [vias-longas.md](vias-longas.md) (pt-BR).
