@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { chaveDoFiltro, filtrosDaConsulta, type ConsultaDeFiltros } from "@mapa/core";
+export { consultaNormalizada } from "@mapa/core";
 
 export const CACHE_DADOS = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=604800";
 export const CACHE_CEP = "private, max-age=86400";
@@ -32,17 +32,6 @@ export function criarLru<V>(limite: number) {
 }
 
 export type Lru<V> = ReturnType<typeof criarLru<V>>;
-
-const LISTAS_DO_FILTRO = ["veiculo", "tipo", "dia", "periodo"] as const;
-
-export function consultaNormalizada(consulta: Record<string, unknown>): string {
-  const filtro = Object.fromEntries(LISTAS_DO_FILTRO.map((nome) => [nome, consulta[nome]]).filter(([, v]) => typeof v === "string")) as ConsultaDeFiltros;
-  const resto = Object.entries(consulta)
-    .filter(([nome, valor]) => !(LISTAS_DO_FILTRO as readonly string[]).includes(nome) && valor !== undefined)
-    .map(([nome, valor]): [string, string] => [nome, nome === "celulas" ? [...new Set(String(valor).split(","))].sort().join(",") : String(valor)]);
-  const partes: [string, string][] = [["filtro", chaveDoFiltro(filtrosDaConsulta(filtro))], ...resto];
-  return new URLSearchParams(partes.sort(([a], [b]) => a.localeCompare(b))).toString();
-}
 
 export const etagDe = (versao: string, chave: string) => `"${versao}-${createHash("sha1").update(chave).digest("hex").slice(0, 16)}"`;
 
