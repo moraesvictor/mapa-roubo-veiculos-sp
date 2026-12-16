@@ -50,6 +50,18 @@ export function ErroDeCarregamento({ erro, mensagem, tentarDeNovo, tentandoSozin
       </div>
     );
 
+  if (erro.tipo === "acordando")
+    return (
+      <div className={classe}>
+        <div role="status">
+          <Aviso tipo="informacao">
+            <strong>O serviço está acordando.</strong> Ele dorme quando fica um tempo sem uso e leva cerca de 1 minuto pra voltar. Tente de novo em instantes.
+          </Aviso>
+        </div>
+        <Botao onClick={tentarDeNovo}>Tentar de novo</Botao>
+      </div>
+    );
+
   if (limite) {
     const espera = formatarEspera(Math.max(1, Math.ceil((erro.liberadoEm - erro.ocorridoEm) / 1000)));
     return (

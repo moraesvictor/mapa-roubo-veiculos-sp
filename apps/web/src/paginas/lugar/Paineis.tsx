@@ -8,6 +8,7 @@ import {
   type RespostaArea,
   type RespostaZonas,
 } from "@mapa/core";
+import type { ReactNode } from "react";
 import { Aviso } from "../../componentes/Aviso.tsx";
 import { LIMITACOES } from "../../dados/limitacoes.ts";
 import { ReportarProblema } from "../../componentes/ReportarProblema.tsx";
@@ -49,11 +50,11 @@ export function Resumo({ zonas, descricao, modelo = null }: { zonas: RespostaZon
 
 const valor = (c: Contagem) => (c === null ? "<5" : c.toLocaleString("pt-BR"));
 
-export function TotalDaRua({ nome, total }: { nome: string; total: Contagem | undefined }) {
+export function TotalDaRua({ nome, total, falha }: { nome: string; total: Contagem | undefined; falha?: ReactNode }) {
   return (
-    <section className={estilos.totalDaRua} aria-labelledby="titulo-rua" aria-busy={total === undefined}>
+    <section className={estilos.totalDaRua} aria-labelledby="titulo-rua" aria-busy={total === undefined && !falha}>
       <h3 id="titulo-rua">Na {nome} inteira</h3>
-      <p aria-live="polite">{total === undefined ? "Carregando…" : `${formatarContagem(total)}, com os mesmos filtros.`}</p>
+      {falha ?? <p aria-live="polite">{total === undefined ? "Carregando…" : `${formatarContagem(total)}, com os mesmos filtros.`}</p>}
       <p className={estilos.nota}>Ruas longas somam mais registros.</p>
     </section>
   );
@@ -66,6 +67,7 @@ export function DetalheDaArea({
   aoFechar,
   carregando,
   titulo,
+  falha,
 }: {
   area: RespostaArea | undefined;
   descricao: string;
@@ -73,6 +75,7 @@ export function DetalheDaArea({
   aoFechar: () => void;
   carregando: boolean;
   titulo?: string | undefined;
+  falha?: ReactNode;
 }) {
   const maior = Math.max(1, ...PERIODOS_DO_DIA.map((p) => area?.porPeriodo[p] ?? 0));
   return (
@@ -84,8 +87,9 @@ export function DetalheDaArea({
         </button>
       </div>
       <h2 id="titulo-detalhe" aria-live="polite">
-        {area ? formatarContagem(area.total) : "Carregando…"}
+        {area ? formatarContagem(area.total) : falha ? "Detalhe da área" : "Carregando…"}
       </h2>
+      {!area && falha}
       <p className={estilos.nota}>{descricao}</p>
       {area?.zona && <p className={estilos.selo}>Zona de concentração com esse filtro</p>}
       {area && (

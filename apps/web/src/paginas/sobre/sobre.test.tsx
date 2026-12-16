@@ -65,7 +65,7 @@ describe("Sobre os dados", () => {
 
   it("mostra carregando enquanto espera", async () => {
     const { container } = render(<App caminhoInicial="/sobre" />);
-    expect(screen.getByRole("status").textContent).toMatch(/Carregando/);
+    expect(within(screen.getByRole("main")).getByRole("status").textContent).toMatch(/Carregando/);
     expect(await violacoesDeAcessibilidade(container)).toEqual([]);
   });
 

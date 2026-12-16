@@ -1,0 +1,51 @@
+.faixa:empty {
+  display: none;
+}
+
+.faixa {
+  position: fixed;
+  inset: auto var(--espaco-4) calc(72px + var(--espaco-2) + env(safe-area-inset-bottom));
+  z-index: 25;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.aviso {
+  display: flex;
+  gap: var(--espaco-2);
+  align-items: center;
+  max-width: 420px;
+  padding: var(--espaco-1) var(--espaco-1) var(--espaco-1) var(--espaco-3);
+  font: var(--texto-legenda);
+  color: var(--cor-texto-principal);
+  background: var(--cor-marca-suave);
+  border: 1px solid var(--cor-borda-padrao);
+  border-radius: var(--raio-cartao);
+  box-shadow: var(--sombra-flutuante);
+  pointer-events: auto;
+}
+
+.aviso > svg {
+  flex: none;
+  color: var(--cor-marca-principal);
+}
+
+.fechar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--alvo-de-toque);
+  height: var(--alvo-de-toque);
+  color: var(--cor-texto-principal);
+  background: none;
+  border: 0;
+  border-radius: var(--raio-cartao);
+  cursor: pointer;
+}
+
+@media (min-width: 1024px) {
+  .faixa {
+    inset: calc(64px + var(--espaco-4)) var(--espaco-6) auto auto;
+  }
+}

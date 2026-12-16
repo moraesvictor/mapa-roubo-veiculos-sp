@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../App.tsx";
@@ -113,7 +113,7 @@ describe("Meu veículo", () => {
     await userEvent.type(campo, "honda");
     expect(await screen.findAllByRole("option")).toHaveLength(3);
     expect(campo.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("status").textContent).toBe("3 modelos encontrados. Use as setas pra escolher.");
+    expect(within(screen.getByRole("main")).getByRole("status").textContent).toBe("3 modelos encontrados. Use as setas pra escolher.");
     await userEvent.keyboard("{ArrowDown}{ArrowDown}");
     expect(campo.getAttribute("aria-activedescendant")).toBe(screen.getAllByRole("option")[1]?.id);
     expect(screen.getAllByRole("option")[1]?.getAttribute("aria-selected")).toBe("true");
