@@ -9,7 +9,8 @@ import estilos from "./Lugar.module.css";
 import { PainelDeFiltros } from "./PainelDeFiltros.tsx";
 import { DetalheDaArea, Legenda, Resumo, TotalDaRua } from "./Paineis.tsx";
 
-const MapaDeZonas = lazy(() => import("../../mapa/MapaDeZonas.tsx"));
+const carregarMapa = () => import("../../mapa/MapaDeZonas.tsx");
+const MapaDeZonas = lazy(carregarMapa);
 
 function DialogoDeFiltros({ aberto, filtros, modelo, aoAplicar, aoFechar }: { aberto: boolean; filtros: Filtros; modelo: string | null; aoAplicar: (f: Filtros) => void; aoFechar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -80,6 +81,7 @@ export function Lugar() {
 
   useEffect(() => {
     document.title = "Onde e quando há mais registros · Ocorrências de veículos em SP";
+    void carregarMapa();
   }, []);
 
   const paraBusca = consulta ? `/lugar/busca?${consulta}` : "/lugar/busca";
