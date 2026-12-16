@@ -126,6 +126,7 @@ export const RespostaSobre = z.object({
     semCoordenada: z.number().int(),
     vedadas: z.number().int(),
     lotes: z.number().int(),
+    pontoGenerico: z.number().int().default(0).describe("Registros num ponto que a SSP usa para a via inteira (números a mais de 2 km um do outro)"),
   }),
   periodo: z.object({ calculado: z.number().int(), rotuloDaSsp: z.number().int(), horaIncerta: z.number().int() }),
   modeloNaoIdentificado: z.number().int(),

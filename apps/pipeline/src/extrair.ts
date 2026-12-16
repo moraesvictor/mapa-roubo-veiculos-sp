@@ -1,6 +1,6 @@
 import type { Ocorrencia } from "@mapa/core";
 import { canonizar, colunasDesconhecidas, colunasFaltando, type Linha } from "./colunas.ts";
-import { detectarLotes, extrair, projetar, type Extraido, type Motivo } from "./transformar.ts";
+import { detectarLotes, detectarPontosGenericos, extrair, projetar, type Extraido, type Motivo } from "./transformar.ts";
 
 export interface Metadados {
   arquivos: { nome: string; linhas: number; colunasDesconhecidas: string[] }[];
@@ -10,6 +10,7 @@ export interface Metadados {
   coordenada: Record<Extraido["coordenada"], number>;
   periodoOrigem: { calculado: number; ssp: number; horaIncerta: number };
   lotes: { grupos: number; registros: number };
+  pontosGenericos: { pontos: number; registros: number };
   foraDoMapa: number;
   familias: { distintas: number; modeloNaoIdentificado: number };
   ruasAjustadasAoOsm: number;
@@ -51,7 +52,9 @@ export async function extrairOcorrencias(fontes: readonly Fonte[], canonizarRua?
   }
 
   const lotes = detectarLotes(extraidos);
-  const ocorrencias = extraidos.map((e) => projetar(e, lotes)).sort((a, b) => a.data.localeCompare(b.data));
+  const pontosGenericos = detectarPontosGenericos(extraidos);
+  const genericos = new Set(pontosGenericos.keys());
+  const ocorrencias = extraidos.map((e) => projetar(e, lotes, genericos)).sort((a, b) => a.data.localeCompare(b.data));
 
   const coordenada: Metadados["coordenada"] = { valida: 0, zerada: 0, "nao-numerica": 0, "fora-de-sp": 0, vedada: 0 };
   for (const e of extraidos) coordenada[e.coordenada]++;
@@ -70,6 +73,7 @@ export async function extrairOcorrencias(fontes: readonly Fonte[], canonizarRua?
         horaIncerta: ocorrencias.filter((o) => o.periodo === "hora-incerta").length,
       },
       lotes: { grupos: lotes.size, registros: ocorrencias.filter((o) => !o.local_confiavel).length },
+      pontosGenericos: { pontos: pontosGenericos.size, registros: [...pontosGenericos.values()].reduce((s, n) => s + n, 0) },
       foraDoMapa: ocorrencias.filter((o) => !o.h3 || !o.local_confiavel).length,
       familias: {
         distintas: new Set(ocorrencias.map((o) => o.familia)).size,

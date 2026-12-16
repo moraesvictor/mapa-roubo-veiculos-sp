@@ -72,6 +72,7 @@ export async function montarBase({ processadoEm = "2026-11-23T12:00:00Z" }: { pr
       coordenada: { valida: dados.length, zerada: 0, "nao-numerica": 0, "fora-de-sp": 0, vedada: 0 },
       periodoOrigem: { calculado: dados.length, ssp: 0, horaIncerta: 0 },
       lotes: { grupos: 1, registros: 40 },
+      pontosGenericos: { pontos: 0, registros: 0 },
       foraDoMapa: 40,
       familias: { distintas: 1, modeloNaoIdentificado: 0 },
       ruasAjustadasAoOsm: 0,
