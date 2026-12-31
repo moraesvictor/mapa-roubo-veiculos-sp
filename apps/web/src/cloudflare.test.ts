@@ -32,6 +32,13 @@ describe("configuração do Cloudflare", () => {
     expect(csp).not.toContain("unsafe-inline");
   });
 
+  it("libera no CSP só o contador de visitas do Cloudflare, sem abrir pra outros scripts", () => {
+    const contador = /src: "(https:[^"]+)"/.exec(ler("vite.config.ts"))?.[1] ?? "";
+    const csp = valorDe("/*", "Content-Security-Policy") ?? "";
+    expect(csp).toContain(`script-src 'self' ${new URL(contador).origin};`);
+    expect(csp).toMatch(/connect-src [^;]*https:\/\/cloudflareinsights\.com/);
+  });
+
   it("cache longo só pros arquivos com hash e curto pra cópia estática", () => {
     expect(valorDe("/assets/*", "Cache-Control")).toBe("public, max-age=31536000, immutable");
     expect(valorDe("/copia/*", "Cache-Control")).toBe("public, max-age=300, stale-while-revalidate=86400");
