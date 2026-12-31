@@ -15,6 +15,12 @@ function tokens(): Plugin {
 
 const lerDoCloudflare = (arquivo: string) => readFileSync(new URL(`./cloudflare/${arquivo}`, import.meta.url), "utf8");
 
+const CONTADOR_DE_VISITAS = {
+  type: "module",
+  src: "https://static.cloudflareinsights.com/beacon.min.js",
+  "data-cf-beacon": JSON.stringify({ token: "2ee6c3624d884c2bb67e85341aa435ff" }),
+};
+
 function origemDaApi(api: string | undefined): string | null {
   return api && /^https?:\/\//.test(api) ? new URL(api).origin : null;
 }
@@ -27,6 +33,7 @@ function cloudflare(): Plugin {
     configResolved: (config) => {
       api = config.env["VITE_API"] as string | undefined;
     },
+    transformIndexHtml: (_html, { path }) => (path === "/index.html" ? [{ tag: "script", attrs: CONTADOR_DE_VISITAS, injectTo: "body" }] : []),
     generateBundle() {
       const origem = origemDaApi(api);
       this.emitFile({ type: "asset", fileName: "_headers", source: lerDoCloudflare("_headers").replace(" %ORIGEM_DA_API%", origem ? ` ${origem}` : "") });
